@@ -640,6 +640,43 @@ body {
   }
 }
 
+/* ─── Low-power mode (html.perf-lite, set by PerformanceProvider) ──────────
+   Live backdrop blurs are recomputed every frame while the page scrolls, the
+   biggest GPU cost on weak devices. Drop them and keep the tinted glass fills.
+   Floating chrome (.perf-solid) gets a near-solid fill so it stays legible. */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.perf-lite .perf-solid {
+  background-color: var(--bg) !important;
+}
+
+@supports (background-color: color-mix(in srgb, red 50%, transparent)) {
+  html.perf-lite .perf-solid {
+    background-color: color-mix(in srgb, var(--bg) 92%, transparent) !important;
+  }
+}
+
+/* Same treatment touch devices already get for the decorative CSS loops. */
+html.perf-lite .core-panel::after {
+  animation: none !important;
+  display: none !important;
+}
+
+html.perf-lite .chromatic-aberration-overlay::before,
+html.perf-lite .chromatic-aberration-overlay::after {
+  animation: none !important;
+}
+
+/* The custom cursor hides the native one; bring it back whenever it's off. */
+html.native-cursor body {
+  cursor: auto;
+}
+
 /* Small-screen pill wrapping: allow text to wrap inside rounded glass pills to avoid overflow */
 @media (max-width: 640px) {
   .glass-light.whitespace-nowrap:not(.keep-nowrap),

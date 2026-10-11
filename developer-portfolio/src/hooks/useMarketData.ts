@@ -106,8 +106,13 @@ export function useMarketData(): UseMarketDataResult {
     });
 
     let intervalId: any = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    // Set on cleanup so a socket closed by leaving the quant lens doesn't
+    // schedule a reconnect and keep streaming (and re-rendering) in the background.
+    let disposed = false;
 
     const connectWebSocket = () => {
+      if (disposed) return;
       if (intervalId) {
         clearInterval(intervalId);
       }
@@ -185,13 +190,14 @@ export function useMarketData(): UseMarketDataResult {
       });
 
       socket.addEventListener("close", () => {
-        console.warn("WebSocket closed. Attempting reconnect in 5 seconds...");
         if (intervalId) {
           clearInterval(intervalId);
           intervalId = null;
         }
-        setTimeout(() => {
-          if (socketRef.current === socket) {
+        if (disposed) return;
+        console.warn("WebSocket closed. Attempting reconnect in 5 seconds...");
+        reconnectTimer = setTimeout(() => {
+          if (!disposed && socketRef.current === socket) {
             connectWebSocket();
           }
         }, 5000);
@@ -201,8 +207,13 @@ export function useMarketData(): UseMarketDataResult {
     connectWebSocket();
 
     return () => {
+      disposed = true;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
       if (socketRef.current) {
         socketRef.current.close();
+        socketRef.current = null;
       }
       if (intervalId) {
         clearInterval(intervalId);

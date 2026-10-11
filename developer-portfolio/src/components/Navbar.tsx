@@ -1,8 +1,25 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { FolderLock } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import { AnimatedThemeToggler } from "./ui/animated-theme-toggler";
 import { usePortfolioMode } from "../hooks/usePortfolioMode";
+import { FILES_HASH } from "../lib/filesRoute";
+
+/** Entry to the private file-sharing tab; same glass tile as the theme toggle. */
+function FilesLink() {
+  return (
+    <a
+      href={FILES_HASH}
+      aria-label="Files (private)"
+      title="Private file share"
+      className="h-9 min-w-9 px-2 xl:px-3 rounded-xl inline-flex items-center justify-center gap-1.5 text-[13px] font-medium bg-(--glass-bg) border border-(--glass-border) text-(--fg-muted) hover:text-(--fg) transition-colors duration-200 shrink-0"
+    >
+      <FolderLock size={16} strokeWidth={1.8} aria-hidden="true" />
+      <span className="hidden xl:inline">Files</span>
+    </a>
+  );
+}
 
 const navLinks = [
   { label: "About", href: "#about" },
@@ -68,7 +85,7 @@ export default function Navbar() {
         animate={{ y: 0 }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled
-          ? "bg-[var(--bg)]/70 backdrop-blur-xl border-b border-[var(--glass-border)]"
+          ? "bg-[var(--bg)]/70 backdrop-blur-xl border-b border-[var(--glass-border)] perf-solid"
           : "bg-transparent"
           }`}
       >
@@ -113,6 +130,8 @@ export default function Navbar() {
             </div>
 
             <div className="hidden md:flex items-center gap-3">
+              <FilesLink />
+
               {/* Theme toggle */}
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
@@ -176,6 +195,7 @@ export default function Navbar() {
             </div>
 
             <div className="flex md:hidden items-center gap-2">
+              <FilesLink />
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center"
                 style={{

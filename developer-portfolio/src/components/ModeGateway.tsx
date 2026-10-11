@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Terminal, TrendingUp, Sparkles, ArrowRight } from "lucide-react";
 import { usePortfolioMode, type PortfolioMode } from "../hooks/usePortfolioMode";
+import { prefetchMode } from "../layouts/modeLoaders";
 
 interface GatewayCard {
   mode: PortfolioMode;
@@ -83,6 +84,9 @@ export const ModeGateway: React.FC = () => {
             <motion.button
               key={card.mode}
               onClick={() => enterMode(card.mode)}
+              // Start loading the lens as soon as the visitor shows intent.
+              onPointerEnter={() => void prefetchMode(card.mode)}
+              onFocus={() => void prefetchMode(card.mode)}
               onMouseEnter={() => !isMobile && setHovered(card.mode)}
               onMouseLeave={() => !isMobile && setHovered(null)}
               initial={{ opacity: 0, y: 24 }}

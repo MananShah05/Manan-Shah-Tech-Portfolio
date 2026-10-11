@@ -1,4 +1,6 @@
 import { useRef, useEffect } from "react";
+import { usePerformance } from "../contexts/PerformanceContext";
+import { runWhileVisible } from "../lib/perf";
 import "./ShapeGrid.css";
 
 interface ShapeGridProps {
@@ -22,8 +24,8 @@ export default function ShapeGrid({
   hoverTrailAmount = 0,
   className = "",
 }: ShapeGridProps) {
+  const { reducedEffects } = usePerformance();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const requestRef = useRef<number>(0);
   const numSquaresX = useRef(0);
   const numSquaresY = useRef(0);
   const gridOffset = useRef({ x: 0, y: 0 });
@@ -48,9 +50,6 @@ export default function ShapeGrid({
       numSquaresX.current = Math.ceil(canvas.width / squareSize) + 1;
       numSquaresY.current = Math.ceil(canvas.height / squareSize) + 1;
     };
-
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
 
     const drawHex = (cx: number, cy: number, size: number) => {
       ctx!.beginPath();
@@ -242,7 +241,6 @@ export default function ShapeGrid({
 
       updateCellOpacities();
       drawGrid();
-      requestRef.current = requestAnimationFrame(updateAnimation);
     };
 
     const updateCellOpacities = () => {
@@ -365,18 +363,33 @@ export default function ShapeGrid({
       hoveredSquare.current = null;
     };
 
+    if (reducedEffects) {
+      // Low-power / reduced-motion: draw the grid once (and after resizes),
+      // no drift and no hover trail.
+      const drawStill = () => {
+        resizeCanvas();
+        drawGrid();
+      };
+      window.addEventListener("resize", drawStill);
+      drawStill();
+      return () => window.removeEventListener("resize", drawStill);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
     canvas.addEventListener("mousemove", handleMouseMove);
     canvas.addEventListener("mouseleave", handleMouseLeave);
 
-    requestRef.current = requestAnimationFrame(updateAnimation);
+    // Only animate while the grid is on screen and the tab is visible.
+    const stop = runWhileVisible(canvas, updateAnimation);
 
     return () => {
+      stop();
       window.removeEventListener("resize", resizeCanvas);
-      cancelAnimationFrame(requestRef.current);
       canvas.removeEventListener("mousemove", handleMouseMove);
       canvas.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [direction, speed, borderColor, hoverFillColor, squareSize, shape, hoverTrailAmount]);
+  }, [direction, speed, borderColor, hoverFillColor, squareSize, shape, hoverTrailAmount, reducedEffects]);
 
   return <canvas ref={canvasRef} className={`shapegrid-canvas ${className}`} />;
 }

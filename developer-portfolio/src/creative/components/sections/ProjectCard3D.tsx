@@ -4,6 +4,8 @@ import React, { useRef, Suspense, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF, Environment } from "@react-three/drei";
 import { SceneFallback } from "../ui/SceneFallback";
+import { SceneErrorBoundary } from "../ui/SceneErrorBoundary";
+import { useInViewport } from "@/hooks/useInViewport";
 import * as THREE from "three";
 
 // React Error Boundary to catch 404/loading errors on model assets (RULE 2)
@@ -17,7 +19,7 @@ class CanvasErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
-  componentDidCatch(error: any) {
+  componentDidCatch() {
     // Suppress console crash, log warning
     console.warn("Card GLB not found, loading domains-specific procedural fallback.");
   }
@@ -33,34 +35,42 @@ class CanvasErrorBoundary extends React.Component<
 interface ProjectCard3DProps {
   projectSlug: string;
   isHovered: boolean;
-  gpuTier: "high" | "low" | "unknown";
 }
 
-export function ProjectCard3D({ projectSlug, isHovered, gpuTier }: ProjectCard3DProps) {
-  // RULE 2: Performance gates - If low capability GPU, immediately return static image/video fallback
-  if (gpuTier === "low") {
-    return <SceneFallback type="static" className="w-full h-full" />;
-  }
+// RULE 2: Performance gates - the low-GPU / power-saving static fallback is
+// chosen by Projects.tsx, so this module (and three.js) only loads when needed.
+export function ProjectCard3D({ projectSlug, isHovered }: ProjectCard3DProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  // Each card owns a WebGL context: create it only once the card nears the
+  // viewport, and stop rendering whenever it's scrolled away.
+  const { inView, seen } = useInViewport(wrapperRef, "300px");
 
   return (
-    <div className="w-full h-full relative bg-bg/40">
-      <Suspense fallback={<SceneFallback type="skeleton" className="w-full h-full" />}>
-        {/* RULE 2: Performance gates - frameloop="always" because canvas rotates continuously */}
-        <Canvas
-          camera={{ position: [0, 0, 3.2], fov: 40 }}
-          gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
-          className="w-full h-full"
-        >
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[5, 5, 3]} intensity={1.5} />
-          <directionalLight position={[-5, -5, -3]} intensity={0.3} />
-          
-          <Suspense fallback={null}>
-            <CardMesh projectSlug={projectSlug} isHovered={isHovered} />
-            <Environment preset="studio" />
+    <div ref={wrapperRef} className="w-full h-full relative bg-bg/40">
+      {seen ? (
+        <SceneErrorBoundary fallback={<SceneFallback type="static" className="w-full h-full" />}>
+          <Suspense fallback={<SceneFallback type="skeleton" className="w-full h-full" />}>
+            {/* Rotates continuously while visible */}
+            <Canvas
+              frameloop={inView ? "always" : "never"}
+              camera={{ position: [0, 0, 3.2], fov: 40 }}
+              gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
+              className="w-full h-full"
+            >
+              <ambientLight intensity={0.5} />
+              <directionalLight position={[5, 5, 3]} intensity={1.5} />
+              <directionalLight position={[-5, -5, -3]} intensity={0.3} />
+
+              <Suspense fallback={null}>
+                <CardMesh projectSlug={projectSlug} isHovered={isHovered} />
+                <Environment preset="studio" />
+              </Suspense>
+            </Canvas>
           </Suspense>
-        </Canvas>
-      </Suspense>
+        </SceneErrorBoundary>
+      ) : (
+        <SceneFallback type="skeleton" className="w-full h-full" />
+      )}
     </div>
   );
 }
@@ -79,7 +89,7 @@ function CardMesh({ projectSlug, isHovered }: CardMeshProps) {
   // RULE 4 & 5: Animation Easing and Asymmetric hover triggers
   // Hover Y-rotation: 360deg loop, 1200ms ease-in-out.
   // No hover: slow spin (8s per revolution, frameloop="always").
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (!groupRef.current) return;
 
     if (isHovered) {
@@ -137,7 +147,7 @@ function CardModel({ slug }: { slug: string }) {
         if (child.isMesh) {
           child.geometry.dispose();
           if (Array.isArray(child.material)) {
-            child.material.forEach((m) => m.dispose());
+            child.material.forEach((m: THREE.Material) => m.dispose());
           } else {
             child.material.dispose();
           }

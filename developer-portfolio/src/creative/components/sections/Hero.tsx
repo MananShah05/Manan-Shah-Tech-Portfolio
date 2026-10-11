@@ -1,19 +1,22 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { lazy, Suspense, useRef, useState, useEffect } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, Sparkles, Play, Zap } from "lucide-react";
 import { resumeData } from "@/creative/lib/resume-data";
-import { HeroScene } from "./HeroScene";
-import { useGPUTier } from "@/hooks/useGPUTier";
 import { usePortfolioMode } from "@/hooks/usePortfolioMode";
+import { usePerformance } from "@/contexts/PerformanceContext";
+
+// three.js / R3F load only when the 3D scene is actually shown.
+const HeroScene = lazy(() => import("./HeroScene").then((m) => ({ default: m.HeroScene })));
 
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showIntro, setShowIntro] = useState(true);
   const { isTransitioning, triggerTransition } = usePortfolioMode();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const gpuTier = useGPUTier(); // RULE 2: Performance gates
+  // RULE 2: Performance gates
+  const { reducedEffects, gpuTier } = usePerformance();
 
   const skills = [
     { name: "3D Design", category: "Modeling" },
@@ -95,8 +98,9 @@ export function Hero() {
         />
       </div>
 
-      {/* RULE 2: Low-GPU static video fallback / High-GPU R3F Canvas */}
-      {gpuTier === "low" ? (
+      {/* RULE 2: Low-power → static backdrop (blobs + grid only) / Low-GPU → video
+          fallback / High-GPU → R3F Canvas (after the GPU probe settles) */}
+      {reducedEffects || gpuTier === "pending" ? null : gpuTier === "low" ? (
         <video
           autoPlay
           muted
@@ -112,7 +116,9 @@ export function Hero() {
           }}
         />
       ) : (
-        <HeroScene scrollYProgress={scrollYProgress} />
+        <Suspense fallback={null}>
+          <HeroScene scrollYProgress={scrollYProgress} />
+        </Suspense>
       )}
 
       {/* Intro Loader Animation */}

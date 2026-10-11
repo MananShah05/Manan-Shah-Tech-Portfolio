@@ -1,27 +1,31 @@
 import { useEffect, useRef, useState, ReactNode } from "react";
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import { motion, useMotionValue, useSpring, type MotionValue } from "framer-motion";
 import { Zap, Target, TrendingUp, Clock, GitCommit, Rocket, Shield, Brain, Award, FileText, Globe } from "lucide-react";
 import { useIsMobile } from "../hooks/useIsMobile";
-import { usePortfolioMode } from "../hooks/usePortfolioMode";
+import { usePerformance } from "../contexts/PerformanceContext";
 import { ModePill } from "./ModePill";
 
 interface FloatingCardProps {
   children: ReactNode;
   positionClass: string;
   delay?: number;
-  pointerX: any;
-  pointerY: any;
+  pointerX: MotionValue<number>;
+  pointerY: MotionValue<number>;
+  /** 1 while the pointer is being tracked, 0 otherwise. */
+  pointerActive: MotionValue<number>;
   containerRef: React.RefObject<HTMLDivElement | null>;
-  pointerActiveRef?: React.MutableRefObject<boolean>;
+  /** When false the card stays anchored (no cursor repulsion). */
+  interactive: boolean;
 }
 
-function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, containerRef, pointerActiveRef }: FloatingCardProps) {
+function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, pointerActive, containerRef, interactive }: FloatingCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const x = useSpring(0, { stiffness: 180, damping: 22 });
   const y = useSpring(0, { stiffness: 180, damping: 22 });
   const baseCenter = useRef({ x: 0, y: 0 });
   const baseRadius = useRef(1);
-  
+  // Picked once so re-renders don't hand the bob a new random duration.
+  const [bobDuration] = useState(() => 4 + Math.random() * 2);
 
   useEffect(() => {
     // compute base center relative to container center once
@@ -37,19 +41,21 @@ function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, 
       baseCenter.current = { x: relX, y: relY };
       const r = Math.sqrt(relX * relX + relY * relY) || 1;
       baseRadius.current = r;
-      // base angle/orbit disabled — cards stay anchored unless repelled
     }
 
-    let raf = 0;
+    if (!interactive) return;
 
     // repulsion parameters (tweakable)
     const influenceRadius = 220; // px
     const tangentialStrength = 140; // px repulsion along edge
     const radialStrength = 20; // px slight radial push
 
-    const loop = (_now: number) => {
-
-      // no orbital rotation
+    // Recomputed only when the pointer actually changes (it used to run in a
+    // per-card rAF loop every frame, even with the mouse idle). The springs
+    // animate the result exactly as before.
+    const update = () => {
+      const containerRect = containerRef.current?.getBoundingClientRect();
+      if (!containerRect) return;
 
       const baseX = baseCenter.current.x;
       const baseY = baseCenter.current.y;
@@ -59,20 +65,8 @@ function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, 
       const tanX = -radY;
       const tanY = radX;
 
-      // no idle orbital motion — keep a subtle bob via CSS only
-      const idleTx = 0;
-      const idleTy = 0;
-
-      const containerRect = containerRef.current?.getBoundingClientRect();
-      if (!containerRect) {
-        raf = requestAnimationFrame(loop);
-        return;
-      }
-
-      const px = pointerX.get();
-      const py = pointerY.get();
-      const pxc = px - containerRect.width / 2;
-      const pyc = py - containerRect.height / 2;
+      const pxc = pointerX.get() - containerRect.width / 2;
+      const pyc = pointerY.get() - containerRect.height / 2;
 
       const vx = baseX - pxc;
       const vy = baseY - pyc;
@@ -81,7 +75,7 @@ function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, 
       let repX = 0;
       let repY = 0;
 
-      if (pointerActiveRef?.current && dist < influenceRadius && dist > 0.1) {
+      if (pointerActive.get() === 1 && dist < influenceRadius && dist > 0.1) {
         const proximity = Math.pow((influenceRadius - dist) / influenceRadius, 2);
         const tangentialDelta = proximity * tangentialStrength;
         const radialDelta = proximity * radialStrength;
@@ -89,18 +83,17 @@ function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, 
         repY = tanY * tangentialDelta + radY * radialDelta;
       }
 
-      const finalX = idleTx + repX;
-      const finalY = idleTy + repY;
-
-      x.set(finalX);
-      y.set(finalY);
-
-      raf = requestAnimationFrame(loop);
+      x.set(repX);
+      y.set(repY);
     };
 
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [pointerX, pointerY, x, y, containerRef]);
+    const unsubscribers = [
+      pointerX.on("change", update),
+      pointerY.on("change", update),
+      pointerActive.on("change", update),
+    ];
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }, [pointerX, pointerY, pointerActive, x, y, containerRef, interactive]);
 
   return (
     <motion.div
@@ -113,7 +106,7 @@ function FloatingCard({ children, positionClass, delay = 0, pointerX, pointerY, 
     >
       <motion.div
         animate={{ y: [-5, 5, -5] }}
-        transition={{ duration: 4 + Math.random() * 2, repeat: Infinity, ease: "easeInOut" }}
+        transition={{ duration: bobDuration, repeat: Infinity, ease: "easeInOut" }}
       >
         <div className="floating-metric-card rounded-xl px-4 py-2.5 flex items-center gap-3">
           {children}
@@ -139,33 +132,112 @@ const personalityTags = [
   { label: "Build → Measure → Improve", icon: <Rocket size={12} /> },
 ];
 
-export default function DeveloperDashboard() {
-  const isMobile = useIsMobile();
+/**
+ * The typewriter status box. It owns the per-character state so the ~20
+ * updates a second re-render only this box, not the whole dashboard.
+ */
+function StatusConsole() {
   const [activeLine, setActiveLine] = useState(0);
   const [typedText, setTypedText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
 
-  const { mode } = usePortfolioMode();
-  const isDev = mode === "developer";
+  useEffect(() => {
+    const line = statusLines[activeLine];
+    const fullText = `> ${line.key}: ${line.value}`;
+    let charIdx = 0;
+    let nextLineTimer: ReturnType<typeof setTimeout> | undefined;
+    setTypedText("");
+    setIsTyping(true);
 
+    const typeInterval = setInterval(() => {
+      if (charIdx < fullText.length) {
+        setTypedText(fullText.slice(0, charIdx + 1));
+        charIdx++;
+      } else {
+        clearInterval(typeInterval);
+        setIsTyping(false);
+        nextLineTimer = setTimeout(() => {
+          setActiveLine((prev) => (prev + 1) % statusLines.length);
+        }, 2200);
+      }
+    }, 35 + Math.random() * 20);
 
+    return () => {
+      clearInterval(typeInterval);
+      if (nextLineTimer) clearTimeout(nextLineTimer);
+    };
+  }, [activeLine]);
+
+  return (
+    <div
+      className="rounded-xl p-4"
+      style={{ backgroundColor: "rgba(26, 26, 24, 0.02)", border: "1px solid var(--glass-border)" }}
+    >
+      <div className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-subtle)" }}>
+        System Status
+      </div>
+
+      {/* Previous lines (faded) */}
+      <div className="space-y-1 mb-2">
+        {statusLines
+          .slice(0, activeLine)
+          .concat(activeLine === 0 ? [] : statusLines.slice(0, activeLine))
+          .slice(-3)
+          .map((line, i) => (
+            <div
+              key={`${line.key}-${i}`}
+              className="font-mono text-[11px] leading-relaxed"
+              style={{ color: "var(--fg-subtle)", opacity: 0.5 }}
+            >
+              <span style={{ color: "var(--accent)", opacity: 0.3 }}>{`> ${line.key}:`}</span>{" "}
+              {line.value}
+            </div>
+          ))}
+      </div>
+
+      {/* Currently typing line */}
+      <div className="flex items-start gap-2">
+        <span style={{ color: "var(--accent)", opacity: 0.5 }} className="mt-0.5">
+          {statusLines[activeLine]?.icon}
+        </span>
+        <div className="font-mono text-[11px] leading-relaxed min-h-[18px]" style={{ color: "var(--fg-muted)" }}>
+          {typedText}
+          {isTyping && (
+            <motion.span
+              animate={{ opacity: [1, 0] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
+              className="inline-block w-[5px] h-[13px] ml-0.5 align-middle"
+              style={{ backgroundColor: "var(--accent)", opacity: 0.4 }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function DeveloperDashboard() {
+  const isMobile = useIsMobile();
+  const { reducedEffects } = usePerformance();
+  // Cursor repulsion is a desktop, full-effects nicety.
+  const tracksPointer = !isMobile && !reducedEffects;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const pointerActiveRef = useRef(false);
+  const pointerActive = useMotionValue(0);
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!containerRef.current || isMobile) return;
+    if (!containerRef.current || !tracksPointer) return;
     const rect = containerRef.current.getBoundingClientRect();
+    pointerActive.set(1);
     pointerX.set(e.clientX - rect.left);
     pointerY.set(e.clientY - rect.top);
-    pointerActiveRef.current = true;
   };
 
   const handlePointerLeave = () => {
-    if (isMobile) return;
-    pointerActiveRef.current = false;
+    if (!tracksPointer) return;
+    pointerActive.set(0);
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     // move pointer to off-center so repulsion doesn't trigger
@@ -175,18 +247,18 @@ export default function DeveloperDashboard() {
 
   // Global pointer tracking so cards react when pointer is near them (even outside container)
   useEffect(() => {
-    if (isMobile) return;
+    if (!tracksPointer) return;
 
     const handleGlobalMove = (e: PointerEvent) => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
+      pointerActive.set(1);
       pointerX.set(e.clientX - rect.left);
       pointerY.set(e.clientY - rect.top);
-      pointerActiveRef.current = true;
     };
 
     const handleGlobalOut = () => {
-      pointerActiveRef.current = false;
+      pointerActive.set(0);
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       pointerX.set(rect.width / 2);
@@ -199,30 +271,9 @@ export default function DeveloperDashboard() {
       window.removeEventListener("pointermove", handleGlobalMove);
       window.removeEventListener("pointerout", handleGlobalOut);
     };
-  }, [pointerX, pointerY, isMobile]);
+  }, [pointerX, pointerY, pointerActive, tracksPointer]);
 
-  useEffect(() => {
-    const line = statusLines[activeLine];
-    const fullText = `> ${line.key}: ${line.value}`;
-    let charIdx = 0;
-    setTypedText("");
-    setIsTyping(true);
-
-    const typeInterval = setInterval(() => {
-      if (charIdx < fullText.length) {
-        setTypedText(fullText.slice(0, charIdx + 1));
-        charIdx++;
-      } else {
-        clearInterval(typeInterval);
-        setIsTyping(false);
-        setTimeout(() => {
-          setActiveLine((prev) => (prev + 1) % statusLines.length);
-        }, 2200);
-      }
-    }, 35 + Math.random() * 20);
-
-    return () => clearInterval(typeInterval);
-  }, [activeLine]);
+  const cardProps = { pointerX, pointerY, pointerActive, containerRef, interactive: tracksPointer };
 
   return (
     <div 
@@ -234,7 +285,7 @@ export default function DeveloperDashboard() {
       {/* 4 Floating Metric Cards */}
       {!isMobile && (
         <div className="hidden md:block">
-          <FloatingCard positionClass="top-[-40px] right-[-60px] md:top-[-20px] md:right-[-90px]" delay={1.4} pointerX={pointerX} pointerY={pointerY} containerRef={containerRef} pointerActiveRef={pointerActiveRef}>
+          <FloatingCard positionClass="top-[-40px] right-[-60px] md:top-[-20px] md:right-[-90px]" delay={1.4} {...cardProps}>
             <span className="text-(--accent)"><Brain size={14} /></span>
             <div>
               <div className="font-mono text-sm font-bold text-(--fg)">5+</div>
@@ -242,7 +293,7 @@ export default function DeveloperDashboard() {
             </div>
           </FloatingCard>
 
-          <FloatingCard positionClass="top-[120px] right-[-40px] md:top-[160px] md:right-[-70px]" delay={1.6} pointerX={pointerX} pointerY={pointerY} containerRef={containerRef} pointerActiveRef={pointerActiveRef}>
+          <FloatingCard positionClass="top-[120px] right-[-40px] md:top-[160px] md:right-[-70px]" delay={1.6} {...cardProps}>
             <span className="text-(--secondary)"><Award size={14} /></span>
             <div>
               <div className="font-mono text-sm font-bold text-(--fg)">3+</div>
@@ -250,7 +301,7 @@ export default function DeveloperDashboard() {
             </div>
           </FloatingCard>
 
-          <FloatingCard positionClass="bottom-[-30px] left-[-30px] md:bottom-[-20px] md:left-[-70px]" delay={1.8} pointerX={pointerX} pointerY={pointerY} containerRef={containerRef} pointerActiveRef={pointerActiveRef}>
+          <FloatingCard positionClass="bottom-[-30px] left-[-30px] md:bottom-[-20px] md:left-[-70px]" delay={1.8} {...cardProps}>
             <span className="text-(--accent)"><FileText size={14} /></span>
             <div>
               <div className="font-mono text-sm font-bold text-(--fg)">1</div>
@@ -258,7 +309,7 @@ export default function DeveloperDashboard() {
             </div>
           </FloatingCard>
 
-          <FloatingCard positionClass="top-[-30px] left-[-20px] md:top-[-10px] md:left-[-60px]" delay={2.0} pointerX={pointerX} pointerY={pointerY} containerRef={containerRef} pointerActiveRef={pointerActiveRef}>
+          <FloatingCard positionClass="top-[-30px] left-[-20px] md:top-[-10px] md:left-[-60px]" delay={2.0} {...cardProps}>
             <span className="text-(--fg-subtle)"><Globe size={14} /></span>
             <div>
               <div className="font-mono text-xs font-bold text-(--fg)">Applied AI</div>
@@ -304,50 +355,7 @@ export default function DeveloperDashboard() {
 
         <div className="p-5 space-y-5">
           {/* Main status area */}
-          <div
-            className="rounded-xl p-4"
-            style={{ backgroundColor: "rgba(26, 26, 24, 0.02)", border: "1px solid var(--glass-border)" }}
-          >
-            <div className="text-[10px] font-mono uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-subtle)" }}>
-              System Status
-            </div>
-
-            {/* Previous lines (faded) */}
-            <div className="space-y-1 mb-2">
-              {statusLines
-                .slice(0, activeLine)
-                .concat(activeLine === 0 ? [] : statusLines.slice(0, activeLine))
-                .slice(-3)
-                .map((line, i) => (
-                  <div
-                    key={`${line.key}-${i}`}
-                    className="font-mono text-[11px] leading-relaxed"
-                    style={{ color: "var(--fg-subtle)", opacity: 0.5 }}
-                  >
-                    <span style={{ color: "var(--accent)", opacity: 0.3 }}>{`> ${line.key}:`}</span>{" "}
-                    {line.value}
-                  </div>
-                ))}
-            </div>
-
-            {/* Currently typing line */}
-            <div className="flex items-start gap-2">
-              <span style={{ color: "var(--accent)", opacity: 0.5 }} className="mt-0.5">
-                {statusLines[activeLine]?.icon}
-              </span>
-              <div className="font-mono text-[11px] leading-relaxed min-h-[18px]" style={{ color: "var(--fg-muted)" }}>
-                {typedText}
-                {isTyping && (
-                  <motion.span
-                    animate={{ opacity: [1, 0] }}
-                    transition={{ duration: 0.5, repeat: Infinity }}
-                    className="inline-block w-[5px] h-[13px] ml-0.5 align-middle"
-                    style={{ backgroundColor: "var(--accent)", opacity: 0.4 }}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
+          <StatusConsole />
 
           {/* Personality tags */}
           <div className="grid grid-cols-2 gap-2 md:gap-3 w-full justify-items-center justify-center mt-2">

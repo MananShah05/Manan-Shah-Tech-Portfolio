@@ -44,7 +44,7 @@ export const PersistentModeSwitcher: React.FC = () => {
       initial={{ scale: 0, opacity: 0, y: 20 }}
       animate={{ scale: 1, opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.6 }}
-      className="fixed z-[150] flex items-center gap-1 p-1.5 rounded-full border backdrop-blur-xl"
+      className="fixed z-[150] flex items-center gap-1 p-1.5 rounded-full border backdrop-blur-xl perf-solid"
       style={{
         bottom: isMobile ? "6.5rem" : "1.5rem",
         right: isMobile ? "1rem" : "1.5rem",

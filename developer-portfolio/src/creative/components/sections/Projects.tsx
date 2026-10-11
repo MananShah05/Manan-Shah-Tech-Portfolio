@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { lazy, Suspense, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUpRight, ArrowDown, Play, X, ChevronDown, ChevronUp, FolderOpen, Lock, Eye, EyeOff } from "lucide-react";
 import { resumeData } from "@/creative/lib/resume-data";
 import type { ProjectVideo, ProjectFolder, ProjectDesign } from "@/creative/lib/resume-data";
-import { ProjectCard3D } from "./ProjectCard3D";
-import { useGPUTier } from "@/hooks/useGPUTier";
+import { SceneFallback } from "../ui/SceneFallback";
+import { usePerformance } from "@/contexts/PerformanceContext";
+
+// three.js / R3F load only when the card scenes are actually shown.
+const ProjectCard3D = lazy(() =>
+  import("./ProjectCard3D").then((m) => ({ default: m.ProjectCard3D }))
+);
 
 /* ── helpers ─────────────────────────────────────────────────────── */
 
@@ -652,7 +657,11 @@ function ProjectMediaGallery({
 export function Projects() {
   const projects = resumeData.projects;
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
-  const gpuTier = useGPUTier(); // RULE 2: Performance gates
+  // RULE 2: Performance gates - static art on low-power devices / low GPU tiers,
+  // a skeleton while the GPU probe runs, R3F cards otherwise.
+  const { reducedEffects, gpuTier } = usePerformance();
+  const cardScene: "static" | "pending" | "3d" =
+    reducedEffects || gpuTier === "low" ? "static" : gpuTier === "pending" ? "pending" : "3d";
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   
   const [expandedGalleries, setExpandedGalleries] = useState<Record<string, boolean>>({});
@@ -729,11 +738,19 @@ export function Projects() {
                   <div
                     className={`w-full ${isFeatured ? "lg:w-7/12" : "lg:w-1/2"} aspect-[4/3] relative border-b-2 lg:border-b-0 ${isEven ? "lg:border-r-2 lg:border-l-0" : "lg:border-l-2 lg:border-r-0"} border-border group-hover:border-accent overflow-hidden transition-colors duration-300`}
                   >
-                    <ProjectCard3D
-                      projectSlug={project.slug}
-                      isHovered={hoveredCard === project.slug}
-                      gpuTier={gpuTier}
-                    />
+                    {cardScene === "3d" ? (
+                      <Suspense fallback={<SceneFallback type="skeleton" className="w-full h-full" />}>
+                        <ProjectCard3D
+                          projectSlug={project.slug}
+                          isHovered={hoveredCard === project.slug}
+                        />
+                      </Suspense>
+                    ) : (
+                      <SceneFallback
+                        type={cardScene === "static" ? "static" : "skeleton"}
+                        className="w-full h-full"
+                      />
+                    )}
                   </div>
 
                   {/* Project Info */}

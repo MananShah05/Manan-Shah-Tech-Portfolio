@@ -6,6 +6,8 @@ import { useGLTF, Environment } from "@react-three/drei";
 import { useSpring, a } from "@react-spring/three";
 import { MotionValue } from "framer-motion";
 import * as THREE from "three";
+import { useInViewport } from "@/hooks/useInViewport";
+import { SceneErrorBoundary } from "../ui/SceneErrorBoundary";
 
 // Preload the GLTF file at root to optimize performance (RULE 2: Performance gates)
 try {
@@ -44,25 +46,35 @@ interface HeroSceneProps {
 }
 
 export function HeroScene({ scrollYProgress }: HeroSceneProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { inView } = useInViewport(containerRef, "0px");
+
   return (
-    <div className="absolute inset-0 w-full h-full -z-10 pointer-events-none overflow-hidden bg-transparent">
-      {/* RULE 2: Performance gates - frameloop="always" since we have mouse tracking + continuous rotation */}
-      <Canvas
-        camera={{ position: [0, 0, 5], fov: 45 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        className="w-full h-full"
-        style={{ pointerEvents: "none" }}
-      >
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={1.5} />
-        <directionalLight position={[-10, -10, -5]} intensity={0.5} />
-        
-        <Suspense fallback={null}>
-          <HeroMesh scrollYProgress={scrollYProgress} />
-          {/* Drei studio environment for realistic metallic/glass reflection (RULE 1) */}
-          <Environment preset="studio" />
-        </Suspense>
-      </Canvas>
+    <div
+      ref={containerRef}
+      className="absolute inset-0 w-full h-full -z-10 pointer-events-none overflow-hidden bg-transparent"
+    >
+      <SceneErrorBoundary fallback={null}>
+        {/* RULE 2: Performance gates - renders continuously (mouse tracking + rotation)
+            while the hero is on screen, and stops once it's scrolled away. */}
+        <Canvas
+          frameloop={inView ? "always" : "never"}
+          camera={{ position: [0, 0, 5], fov: 45 }}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          className="w-full h-full"
+          style={{ pointerEvents: "none" }}
+        >
+          <ambientLight intensity={0.5} />
+          <directionalLight position={[10, 10, 5]} intensity={1.5} />
+          <directionalLight position={[-10, -10, -5]} intensity={0.5} />
+
+          <Suspense fallback={null}>
+            <HeroMesh scrollYProgress={scrollYProgress} />
+            {/* Drei studio environment for realistic metallic/glass reflection (RULE 1) */}
+            <Environment preset="studio" />
+          </Suspense>
+        </Canvas>
+      </SceneErrorBoundary>
     </div>
   );
 }
@@ -169,7 +181,7 @@ function HeroModel() {
         if (child.isMesh) {
           child.geometry.dispose();
           if (Array.isArray(child.material)) {
-            child.material.forEach((m) => m.dispose());
+            child.material.forEach((m: THREE.Material) => m.dispose());
           } else {
             child.material.dispose();
           }

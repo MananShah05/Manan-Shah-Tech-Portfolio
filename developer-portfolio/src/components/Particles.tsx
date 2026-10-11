@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Renderer, Camera, Geometry, Program, Mesh } from "ogl";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { usePerformance } from "../contexts/PerformanceContext";
+import { releaseWebGLContext, runWhileVisible } from "../lib/perf";
 import "./Particles.css";
 
 const defaultColors = ["#ffffff", "#ffffff", "#ffffff"];
@@ -117,18 +119,32 @@ export default function Particles({
   className,
 }: ParticlesProps) {
   const isMobile = useIsMobile();
+  const { reducedEffects, gpuTier } = usePerformance();
+  // Wait for the GPU probe so weak devices never start the animated field.
+  const waitingForGpu = !reducedEffects && gpuTier === "pending";
   const containerRef = useRef<HTMLDivElement>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || isMobile || waitingForGpu) return;
 
-    const renderer = new Renderer({
-      dpr: pixelRatio,
-      depth: false,
-      alpha: true,
-    });
+    // Low-power / reduced-motion: render one still frame, no loop, no hover.
+    const animated = !reducedEffects;
+    const trackHover = animated && moveParticlesOnHover;
+
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({
+        dpr: pixelRatio,
+        depth: false,
+        alpha: true,
+      });
+    } catch (err) {
+      // No usable WebGL: skip the decorative field instead of crashing the app.
+      console.warn("Particles: WebGL unavailable, skipping the background field.", err);
+      return;
+    }
     const gl = renderer.gl;
     container.appendChild(gl.canvas);
     gl.clearColor(0, 0, 0, 0);
@@ -136,11 +152,15 @@ export default function Particles({
     const camera = new Camera(gl, { fov: 15 });
     camera.position.set(0, 0, cameraDistance);
 
+    // Set once the mesh exists; redraws the still frame after a resize.
+    let drawStill: (() => void) | null = null;
+
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
       renderer.setSize(width, height);
       camera.perspective({ aspect: gl.canvas.width / gl.canvas.height });
+      drawStill?.();
     };
     window.addEventListener("resize", resize, false);
     resize();
@@ -152,7 +172,7 @@ export default function Particles({
       mouseRef.current = { x, y };
     };
 
-    if (moveParticlesOnHover) {
+    if (trackHover) {
       container.addEventListener("mousemove", handleMouseMove);
     }
 
@@ -205,19 +225,13 @@ export default function Particles({
 
     const particles = new Mesh(gl, { mode: gl.POINTS, geometry, program });
 
-    let animationFrameId: number;
     let lastTime = performance.now();
     let elapsed = 0;
 
-    const update = (t: number) => {
-      animationFrameId = requestAnimationFrame(update);
-      const delta = t - lastTime;
-      lastTime = t;
-      elapsed += delta * speed;
-
+    const applyFrame = () => {
       program.uniforms.uTime.value = elapsed * 0.001;
 
-      if (moveParticlesOnHover) {
+      if (trackHover) {
         particles.position.x = -mouseRef.current.x * particleHoverFactor;
         particles.position.y = -mouseRef.current.y * particleHoverFactor;
       } else {
@@ -234,17 +248,34 @@ export default function Particles({
       renderer.render({ scene: particles, camera });
     };
 
-    animationFrameId = requestAnimationFrame(update);
+    let stopLoop: (() => void) | null = null;
+
+    if (animated) {
+      const update = (t: number) => {
+        // Clamp so resuming after being scrolled away doesn't jump ahead.
+        const delta = Math.min(t - lastTime, 100);
+        lastTime = t;
+        elapsed += delta * speed;
+        applyFrame();
+      };
+      // Only animate while the field is on screen and the tab is visible.
+      stopLoop = runWhileVisible(container, update);
+    } else {
+      drawStill = () => renderer.render({ scene: particles, camera });
+      applyFrame();
+    }
 
     return () => {
+      stopLoop?.();
       window.removeEventListener("resize", resize);
-      if (moveParticlesOnHover) {
+      if (trackHover) {
         container.removeEventListener("mousemove", handleMouseMove);
       }
-      cancelAnimationFrame(animationFrameId);
       if (container.contains(gl.canvas)) {
         container.removeChild(gl.canvas);
       }
+      // Free the GPU context now (the field remounts on every theme toggle).
+      releaseWebGLContext(gl);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -260,6 +291,8 @@ export default function Particles({
     disableRotation,
     pixelRatio,
     isMobile,
+    reducedEffects,
+    waitingForGpu,
   ]);
 
   if (isMobile) {

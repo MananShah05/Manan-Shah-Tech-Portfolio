@@ -1,8 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useIsMobile } from "../hooks/useIsMobile";
+import { usePerformance } from "../contexts/PerformanceContext";
 
 export default function CustomCursor() {
   const isMobile = useIsMobile();
+  const { reducedEffects } = usePerformance();
+  const enabled = !isMobile && !reducedEffects;
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const pos = useRef({ x: 0, y: 0 });
@@ -11,46 +14,19 @@ export default function CustomCursor() {
   const isHovering = useRef(false);
   const isClicked = useRef(false);
 
+  // index.css hides the native cursor (body { cursor: none }); bring it back
+  // whenever the custom cursor isn't rendered (touch, low-power, reduced motion).
   useEffect(() => {
-    if (isMobile) return;
+    document.documentElement.classList.toggle("native-cursor", !enabled);
+  }, [enabled]);
 
-    const onMove = (e: MouseEvent) => {
-      target.current = { x: e.clientX, y: e.clientY };
-    };
+  useEffect(() => {
+    if (!enabled) return;
 
-    const onOver = (e: MouseEvent) => {
-      const t = e.target as HTMLElement;
-      if (
-        t.tagName === "A" ||
-        t.tagName === "BUTTON" ||
-        t.closest("a") ||
-        t.closest("button") ||
-        t.classList.contains("cursor-pointer")
-      ) {
-        isHovering.current = true;
-      }
-    };
+    let raf = 0;
+    let running = false;
 
-    const onOut = () => {
-      isHovering.current = false;
-    };
-
-    const onMouseDown = () => {
-      isClicked.current = true;
-    };
-
-    const onMouseUp = () => {
-      isClicked.current = false;
-    };
-
-    window.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseover", onOver);
-    document.addEventListener("mouseout", onOut);
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mouseup", onMouseUp);
-
-    let raf: number;
-    const animate = () => {
+    const render = () => {
       const ease = 0.16;
 
       vel.current.x = target.current.x - pos.current.x;
@@ -85,22 +61,79 @@ export default function CustomCursor() {
         ringRef.current.style.transform = `translate(${pos.current.x - 18}px, ${pos.current.y - 18}px) rotate(${angle}deg) scale(${ringScale})`;
         ringRef.current.style.backgroundColor = isHovering.current ? "rgba(255, 255, 255, 0.15)" : "transparent";
       }
+    };
 
+    // The loop only runs while the ring is still catching up with the pointer.
+    // Once it has settled it stops, and any pointer activity wakes it again —
+    // identical motion, but no 60 fps work while the mouse is idle.
+    const animate = () => {
+      render();
+      if (Math.abs(vel.current.x) < 0.1 && Math.abs(vel.current.y) < 0.1) {
+        running = false;
+        return;
+      }
       raf = requestAnimationFrame(animate);
     };
-    raf = requestAnimationFrame(animate);
+
+    const wake = () => {
+      if (running) return;
+      running = true;
+      raf = requestAnimationFrame(animate);
+    };
+
+    const onMove = (e: MouseEvent) => {
+      target.current = { x: e.clientX, y: e.clientY };
+      wake();
+    };
+
+    const onOver = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (
+        t.tagName === "A" ||
+        t.tagName === "BUTTON" ||
+        t.closest("a") ||
+        t.closest("button") ||
+        t.classList.contains("cursor-pointer")
+      ) {
+        isHovering.current = true;
+        wake();
+      }
+    };
+
+    const onOut = () => {
+      isHovering.current = false;
+      wake();
+    };
+
+    const onMouseDown = () => {
+      isClicked.current = true;
+      wake();
+    };
+
+    const onMouseUp = () => {
+      isClicked.current = false;
+      wake();
+    };
+
+    window.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("mouseout", onOut);
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+    wake();
 
     return () => {
       cancelAnimationFrame(raf);
+      running = false;
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseover", onOver);
       document.removeEventListener("mouseout", onOut);
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [isMobile]);
+  }, [enabled]);
 
-  if (isMobile) {
+  if (!enabled) {
     return null;
   }
 

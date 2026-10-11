@@ -94,7 +94,7 @@ export default function ModeGuidance() {
             onClick={handleToggle}
             aria-label="Open portfolio guide"
             title="Portfolio Guide"
-            className="fixed z-[160] rounded-full p-3 border shadow-lg backdrop-blur-xl cursor-pointer flex items-center justify-center transition-colors duration-300"
+            className="fixed z-[160] rounded-full p-3 border shadow-lg backdrop-blur-xl perf-solid cursor-pointer flex items-center justify-center transition-colors duration-300"
             style={{
               bottom: isMobile ? "6.5rem" : "1.5rem",
               left: isMobile ? "1rem" : "1.5rem",
@@ -124,7 +124,7 @@ export default function ModeGuidance() {
             animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
             exit={{ opacity: 0, y: isMobile ? 15 : 0, x: isMobile ? 0 : -15, scale: 0.95 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed z-[160] rounded-2xl border p-5 shadow-[0_12px_40px_rgba(0,0,0,0.15)] backdrop-blur-xl select-none"
+            className="fixed z-[160] rounded-2xl border p-5 shadow-[0_12px_40px_rgba(0,0,0,0.15)] backdrop-blur-xl perf-solid select-none"
             style={{
               bottom: isMobile ? "11.5rem" : "1.5rem",
               left: isMobile ? "1rem" : "1.5rem",

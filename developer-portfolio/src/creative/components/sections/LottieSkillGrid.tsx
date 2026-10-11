@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Lottie from "lottie-react";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 
 interface LottieItemProps {
   name: string;
@@ -52,14 +52,14 @@ export function LottieItem({ name, url, index }: LottieItemProps) {
   };
 
   // RULE 4: Animation easing - 50ms stagger scroll enter reveal
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { opacity: 0, y: 25 },
     visible: {
       opacity: 1,
       y: 0,
       transition: {
         duration: 0.6,
-        ease: [0.23, 1, 0.32, 1], // ease-out-strong
+        ease: [0.23, 1, 0.32, 1] as const, // ease-out-strong
         delay: index * 0.05, // 50ms stagger
       },
     },

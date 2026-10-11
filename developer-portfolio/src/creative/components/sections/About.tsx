@@ -1,26 +1,31 @@
 "use client";
 
+import { lazy, Suspense } from "react";
 import { motion } from "framer-motion";
 import { resumeData } from "@/creative/lib/resume-data";
-import { ArrowUpRight, Film, Sparkles, Layers } from "lucide-react";
+import { Film, Sparkles, Layers } from "lucide-react";
 import Marquee from "react-fast-marquee";
-import { About3DScene } from "./About3DScene";
-import { useGPUTier } from "@/hooks/useGPUTier";
+import { About3DPlaceholder, About3DStatic } from "./About3DFallback";
+import { usePerformance } from "@/contexts/PerformanceContext";
 
+// three.js / R3F / postprocessing load only when the 3D sculpt is shown.
+const About3DScene = lazy(() =>
+  import("./About3DScene").then((m) => ({ default: m.About3DScene }))
+);
 
 export function About() {
-  const gpuTier = useGPUTier(); // RULE 2: Performance gates
-  const skills = [
-    { name: "3D Design", category: "Modeling" },
-    { name: "Motion Graphics", category: "Animation" },
-    { name: "Video Production", category: "Editing" },
-    { name: "Generative AI Video", category: "Ads" },
-    { name: "Design Strategy", category: "Identity" },
-    { name: "Figma Prototypes", category: "UI/UX" },
-    { name: "Color Grading", category: "DaVinci" },
-    { name: "Audio Sound Design", category: "Audio" },
-    { name: "Visual Storytelling", category: "Direction" },
-  ];
+  // RULE 2: Performance gates
+  const { reducedEffects, gpuTier } = usePerformance();
+  const sculpt =
+    reducedEffects || gpuTier === "low" ? (
+      <About3DStatic />
+    ) : gpuTier === "pending" ? (
+      <About3DPlaceholder />
+    ) : (
+      <Suspense fallback={<About3DPlaceholder />}>
+        <About3DScene />
+      </Suspense>
+    );
 
   return (
     <section id="about" className="py-32 lg:py-48 relative overflow-hidden bg-bg">
@@ -121,7 +126,7 @@ export function About() {
           <div className="absolute -left-[5%] top-1/2 -translate-y-1/2 font-display text-[clamp(8rem,18vw,20rem)] font-bold text-muted leading-none select-none pointer-events-none z-0 opacity-10">
             02
           </div>
-          <About3DScene gpuTier={gpuTier} />
+          {sculpt}
         </div>
       </div>
 

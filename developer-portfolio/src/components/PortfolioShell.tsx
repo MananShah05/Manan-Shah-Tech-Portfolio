@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePortfolioMode } from "../hooks/usePortfolioMode";
 import { staggerContainerVariants, fadeUpVariants } from "../transitions";
@@ -39,7 +39,10 @@ export const PortfolioShell: React.FC<PortfolioShellProps> = ({
           opacity: transitionPhase === "cover" ? 0 : 1,
         }}
       >
-        {active}
+        {/* Each lens is a lazily loaded chunk; hold the page height while it arrives. */}
+        <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+          {active}
+        </Suspense>
       </motion.div>
     </AnimatePresence>
   );

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useRef, useState, useEffect } from "react";
+import { prefetchMode } from "../layouts/modeLoaders";
 
 export type PortfolioMode = "swe" | "quant" | "creative";
 // Clean dip transition: cover (fade to bg) -> swap underneath -> reveal (fade out).
@@ -18,7 +19,10 @@ const COVER_MS = 220; // fade-to-bg
 const SWAP_AT = 220; // swap mode while fully covered
 const REVEAL_AT = 240; // begin fade-out
 const REVEAL_MS = 250; // fade-out duration
-const TOTAL_MS = REVEAL_AT + REVEAL_MS; // ~490ms
+// Each lens is a separate chunk: if the target hasn't finished loading when
+// the reveal is due, the cover stays up a little longer (at most this long)
+// instead of fading onto a blank page.
+const MAX_CHUNK_WAIT_MS = 2500;
 
 const STORAGE_KEY = "portfolio-mode";
 
@@ -91,6 +95,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const transitionIdRef = useRef(0);
   const isTransitioning = transitionPhase !== "idle";
   const transitionSignature = SIGNATURE_BY_MODE[isTransitioning ? pendingMode : mode];
 
@@ -104,6 +109,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const enterMode = (target: PortfolioMode) => {
+    void prefetchMode(target);
     setPendingMode(target);
     persistMode(target);
     setHasEntered(true);
@@ -129,6 +135,9 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setPendingMode(resolved);
     scrollPositions.current[mode] = window.scrollY;
 
+    // Start downloading the target lens while the cover fades in.
+    const targetReady = prefetchMode(resolved);
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -141,6 +150,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return;
     }
 
+    const transitionId = ++transitionIdRef.current;
+
     // PHASE — cover (fade overlay in)
     setTransitionPhase("cover");
 
@@ -150,16 +161,27 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       window.scrollTo(0, scrollPositions.current[resolved] ?? 0);
     }, SWAP_AT);
 
-    // PHASE — reveal (fade overlay out)
-    const revealTimer = setTimeout(() => setTransitionPhase("reveal"), REVEAL_AT);
+    // PHASE — reveal (fade overlay out) once the target lens is ready,
+    // then back to idle.
+    const revealTimer = setTimeout(() => {
+      const waitCap = new Promise((resolve) => setTimeout(resolve, MAX_CHUNK_WAIT_MS));
+      Promise.race([targetReady, waitCap]).then(() => {
+        if (transitionIdRef.current !== transitionId) return;
+        setTransitionPhase("reveal");
+        timers.current.push(setTimeout(() => setTransitionPhase("idle"), REVEAL_MS));
+      });
+    }, REVEAL_AT);
 
-    // Back to idle.
-    const idleTimer = setTimeout(() => setTransitionPhase("idle"), TOTAL_MS);
-
-    timers.current = [swapTimer, revealTimer, idleTimer];
+    timers.current = [swapTimer, revealTimer];
   };
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(
+    () => () => {
+      transitionIdRef.current++;
+      clearTimers();
+    },
+    []
+  );
 
   // Sync DOM hooks: data-mode attribute (token scoping) + legacy mode classes.
   useEffect(() => {

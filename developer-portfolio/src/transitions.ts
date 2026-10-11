@@ -1,10 +1,12 @@
+import type { Variants } from "framer-motion";
+
 // Transitions Configuration & Timing Constants
 
 export const EASING = {
-  outStrong: [0.23, 1, 0.32, 1], // cubic-bezier(0.23, 1, 0.32, 1)
+  outStrong: [0.23, 1, 0.32, 1] as const, // cubic-bezier(0.23, 1, 0.32, 1)
   outStrongCss: "cubic-bezier(0.23, 1, 0.32, 1)",
   
-  inOutStrong: [0.77, 0, 0.175, 1], // cubic-bezier(0.77, 0, 0.175, 1)
+  inOutStrong: [0.77, 0, 0.175, 1] as const, // cubic-bezier(0.77, 0, 0.175, 1)
   inOutStrongCss: "cubic-bezier(0.77, 0, 0.175, 1)",
   
   spring: {
@@ -33,7 +35,7 @@ export const TIMING_EXIT = {
 };
 
 // Framer Motion shared variants
-export const fadeUpVariants = {
+export const fadeUpVariants: Variants = {
   hidden: {
     opacity: 0,
     y: 12,
@@ -48,7 +50,7 @@ export const fadeUpVariants = {
   },
 };
 
-export const staggerContainerVariants = {
+export const staggerContainerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -57,3 +59,4 @@ export const staggerContainerVariants = {
     },
   },
 };
+

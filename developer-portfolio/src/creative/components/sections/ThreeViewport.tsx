@@ -150,7 +150,7 @@ export function ThreeViewport() {
       animId = requestAnimationFrame(animate);
       if (!isIntersecting) return;
 
-      const delta = clock.getDelta();
+      clock.getDelta();
       const time = clock.getElapsedTime();
 
       // Rotate scene slowly
@@ -197,7 +197,7 @@ export function ThreeViewport() {
 
       // Dynamic fog color sync with background theme
       const currentBgColor = isThemeDark ? 0x09090b : 0xfafafa;
-      scene.fog.color.setHex(currentBgColor);
+      if (scene.fog) scene.fog.color.setHex(currentBgColor);
       renderer.setClearColor(currentBgColor, 0);
 
       renderer.render(scene, camera);

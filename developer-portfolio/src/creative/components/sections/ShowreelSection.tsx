@@ -1,33 +1,23 @@
 "use client";
 
-import React, { useRef, useState, useEffect, Suspense } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { lazy, useRef, useState, useEffect, Suspense } from "react";
 import { Volume2, VolumeX, Play, Pause } from "lucide-react";
-import * as THREE from "three";
+import { usePerformance } from "@/contexts/PerformanceContext";
 
 // RULE 2: Performance gates (non-negotiable)
-// React-based Error Boundary to catch R3F crashes inside the Showreel overlay
-class CanvasErrorBoundary extends React.Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  componentDidCatch(error: any) {
-    console.warn("Showreel R3F canvas error caught:", error);
-  }
-  render() {
-    if (this.state.hasError) return this.props.fallback;
-    return this.props.children;
-  }
-}
+// The audio-reactive R3F overlay (and three.js) loads only when it's shown;
+// it carries its own error boundary for R3F crashes.
+const ShowreelCanvas = lazy(() =>
+  import("./ShowreelCanvas").then((m) => ({ default: m.ShowreelCanvas }))
+);
 
 export function ShowreelSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
+  // Decorative 3D overlay: skipped on low-power devices and low GPU tiers.
+  const { reducedEffects, gpuTier } = usePerformance();
+  const show3D = !reducedEffects && gpuTier !== "low" && gpuTier !== "pending";
   
   // Web Audio API refs
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -129,26 +119,15 @@ export function ShowreelSection() {
       />
 
       {/* R3F Canvas overlay (pointer-events-none so users can interact with UI elements underneath) */}
-      {/* RULE 3: Framer Motion / UI overlays exist separately from the R3F Canvas */}
-      <div className="absolute inset-0 z-10 pointer-events-none">
-        <CanvasErrorBoundary fallback={null}>
-          <Canvas
-            camera={{ position: [0, 0, 8], fov: 50 }}
-            gl={{ antialias: true, alpha: true }}
-            className="w-full h-full bg-transparent"
-          >
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} intensity={1.5} color="#dfe104" />
-            <Suspense fallback={null}>
-              <FloatingObjects
-                analyserRef={analyserRef}
-                dataArrayRef={dataArrayRef}
-                isMuted={isMuted}
-              />
-            </Suspense>
-          </Canvas>
-        </CanvasErrorBoundary>
-      </div>
+      {show3D && (
+        <Suspense fallback={null}>
+          <ShowreelCanvas
+            analyserRef={analyserRef}
+            dataArrayRef={dataArrayRef}
+            isMuted={isMuted}
+          />
+        </Suspense>
+      )}
 
       {/* Fullscreen typographic Overlay content */}
       <div className="absolute inset-0 z-20 flex flex-col justify-between p-8 md:p-12 pointer-events-none">
@@ -208,103 +187,5 @@ export function ShowreelSection() {
         </div>
       </div>
     </section>
-  );
-}
-
-interface FloatingObjectsProps {
-  analyserRef: React.MutableRefObject<AnalyserNode | null>;
-  dataArrayRef: React.MutableRefObject<Uint8Array<ArrayBuffer> | null>;
-  isMuted: boolean;
-}
-
-function FloatingObjects({ analyserRef, dataArrayRef, isMuted }: FloatingObjectsProps) {
-  const count = 15;
-  const meshRefs = useRef<THREE.Mesh[]>([]);
-
-  // Generate random data once for drift and rotation physics
-  const items = React.useMemo(() => {
-    return Array.from({ length: count }).map(() => ({
-      position: [
-        (Math.random() - 0.5) * 12, // x range
-        (Math.random() - 0.5) * 6,  // y range
-        (Math.random() - 0.5) * 4,  // z range
-      ] as [number, number, number],
-      speedY: (Math.random() - 0.5) * 0.15 + 0.05, // drifting speed
-      rotSpeed: [
-        Math.random() * 0.3,
-        Math.random() * 0.3,
-        Math.random() * 0.3,
-      ] as [number, number, number],
-      restScale: Math.random() * 0.6 + 0.3,
-      freqIndex: Math.floor(Math.random() * 20), // Bind to a frequency bin
-    }));
-  }, []);
-
-  // RULE 4: Scroll-driven and smooth spring physics interpolations
-  useFrame((_, delta) => {
-    const analyser = analyserRef.current;
-    const dataArray = dataArrayRef.current;
-
-    // Fetch frequency data if unmuted
-    if (analyser && dataArray && !isMuted) {
-      analyser.getByteFrequencyData(dataArray);
-    }
-
-    meshRefs.current.forEach((mesh, i) => {
-      if (!mesh) return;
-      const data = items[i];
-
-      // Update floating positioning physics
-      mesh.position.y += data.speedY * delta;
-      // Wrap vertical position if drifting out of bounds
-      if (mesh.position.y > 4) mesh.position.y = -4;
-      if (mesh.position.y < -4) mesh.position.y = 4;
-
-      // Rotate objects
-      mesh.rotation.x += data.rotSpeed[0] * delta;
-      mesh.rotation.y += data.rotSpeed[1] * delta;
-      mesh.rotation.z += data.rotSpeed[2] * delta;
-
-      // React to volume frequency index (if active)
-      let reaction = 0;
-      if (analyser && dataArray && !isMuted) {
-        // Read specific frequency bin value (normalized 0-1)
-        reaction = dataArray[data.freqIndex] / 255;
-      }
-
-      // Smoothly interpolate scale: target is restScale + reaction volume multiplier
-      // Using lerp for smooth spring-like dampening (RULE 4)
-      const targetScale = data.restScale + reaction * 1.8;
-      const currentScale = mesh.scale.x;
-      const nextScale = THREE.MathUtils.lerp(currentScale, targetScale, 0.1);
-      
-      mesh.scale.set(nextScale, nextScale, nextScale);
-    });
-  });
-
-  return (
-    <group>
-      {items.map((item, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            if (el) meshRefs.current[i] = el;
-          }}
-          position={item.position}
-        >
-          {/* Drifting crystal meshes (Icosahedron) */}
-          <icosahedronGeometry args={[0.8, 0]} />
-          <meshPhysicalMaterial
-            color="#dfe104"
-            roughness={0.1}
-            metalness={0.3}
-            transmission={0.8}
-            thickness={0.5}
-            clearcoat={1.0}
-            clearcoatRoughness={0.1}
-          />
-        </mesh>
-      ))}
-    </group>
   );
 }

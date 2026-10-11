@@ -1,4 +1,4 @@
-import React from "react";
+
 
 interface SceneFallbackProps {
   type?: "skeleton" | "static";

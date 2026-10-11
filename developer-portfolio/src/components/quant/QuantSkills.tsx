@@ -40,7 +40,7 @@ export const QuantSkills: React.FC = () => {
       title="A toolkit optimized for analytical precision."
     >
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {quantSkillCategories.map((category, i) => (
+        {quantSkillCategories.map((category) => (
           <motion.div
             key={category.title}
             variants={itemVariants}
