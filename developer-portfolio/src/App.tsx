@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { usePerformance } from "./contexts/PerformanceContext";
 import CinematicOpener from "./components/CinematicOpener";
-import MobileDesktopWarning from "./components/MobileDesktopWarning";
+import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import CustomCursor from "./components/CustomCursor";
 import ScrollProgress from "./components/ScrollProgress";
 import AmbientBackground from "./components/AmbientBackground";
@@ -30,9 +30,10 @@ const PREFETCH_OTHER_LENSES_MS = 4000;
 function AppContent() {
   const { mode, hasEntered } = usePortfolioMode();
   const { lowPower } = usePerformance();
+  const phone = usePhoneLayout();
   const filesOpen = useFilesRoute();
   // A direct visit to /#/files goes straight to the tool, without the intro.
-  const [showOpener, setShowOpener] = useState(() => !isFilesRoute());
+  const [showOpener, setShowOpener] = useState(() => !phone && !isFilesRoute());
 
   // Coming back from the file tab: return to where the visitor was.
   const filesWasOpen = useRef(filesOpen);
@@ -46,14 +47,14 @@ function AppContent() {
 
   // Load the lens the visitor will most likely see while the opener plays.
   useEffect(() => {
-    if (!filesOpen) void prefetchMode(mode);
-  }, [mode, filesOpen]);
+    if (!filesOpen && (!phone || hasEntered)) void prefetchMode(mode);
+  }, [mode, filesOpen, phone, hasEntered]);
 
   // Capable devices fetch the other lenses once idle so switching stays
   // instant. Low-power devices skip this to save memory and data; a switch
   // there loads the lens behind the transition cover instead.
   useEffect(() => {
-    if (showOpener || !hasEntered || lowPower || filesOpen) return;
+    if (phone || showOpener || !hasEntered || lowPower || filesOpen) return;
     let idleId: number | undefined;
     const prefetchAll = () => MODE_ORDER.forEach((m) => void prefetchMode(m));
     const timer = window.setTimeout(() => {
@@ -67,7 +68,7 @@ function AppContent() {
       window.clearTimeout(timer);
       if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
     };
-  }, [showOpener, hasEntered, lowPower, filesOpen]);
+  }, [showOpener, hasEntered, lowPower, filesOpen, phone]);
 
   return (
     <div
@@ -78,10 +79,9 @@ function AppContent() {
       }}
     >
       {showOpener && !filesOpen && <CinematicOpener onComplete={() => setShowOpener(false)} />}
-      {!showOpener && !filesOpen && <MobileDesktopWarning />}
       <CustomCursor />
       <AmbientBackground />
-      {!filesOpen && <ScrollProgress />}
+      {!filesOpen && (!phone || hasEntered) && <ScrollProgress />}
 
       {/* Clean mode-switch dip overlay */}
       <ModeTransition />

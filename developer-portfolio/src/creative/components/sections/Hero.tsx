@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
 import { ArrowUpRight, Sparkles, Play, Zap } from "lucide-react";
 import { resumeData } from "@/creative/lib/resume-data";
 import { usePortfolioMode } from "@/hooks/usePortfolioMode";
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
 import { usePerformance } from "@/contexts/PerformanceContext";
 
 // three.js / R3F load only when the 3D scene is actually shown.
@@ -12,7 +13,8 @@ const HeroScene = lazy(() => import("./HeroScene").then((m) => ({ default: m.Her
 
 export function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [showIntro, setShowIntro] = useState(true);
+  const phone = usePhoneLayout();
+  const [showIntro, setShowIntro] = useState(!phone);
   const { isTransitioning, triggerTransition } = usePortfolioMode();
   const buttonRef = useRef<HTMLButtonElement>(null);
   // RULE 2: Performance gates
@@ -40,9 +42,10 @@ export function Hero() {
   const scale = useTransform(scrollYProgress, [0, 0.5], [1, 1.05]);
 
   useEffect(() => {
+    if (!showIntro) return;
     const timer = setTimeout(() => setShowIntro(false), 2000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [showIntro]);
 
   const handleToggleMode = () => {
     if (isTransitioning) return;
@@ -98,24 +101,8 @@ export function Hero() {
         />
       </div>
 
-      {/* RULE 2: Low-power → static backdrop (blobs + grid only) / Low-GPU → video
-          fallback / High-GPU → R3F Canvas (after the GPU probe settles) */}
-      {reducedEffects || gpuTier === "pending" ? null : gpuTier === "low" ? (
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover -z-10 opacity-25 select-none pointer-events-none"
-          src="/videos/hero-pre-rendered.webm"
-          onError={(e) => {
-            const video = e.currentTarget;
-            if (video.src !== "https://assets.mixkit.co/videos/preview/mixkit-abstract-laser-lights-background-32212-large.mp4") {
-              video.src = "https://assets.mixkit.co/videos/preview/mixkit-abstract-laser-lights-background-32212-large.mp4";
-            }
-          }}
-        />
-      ) : (
+      {/* The grid and ambient backdrop stand alone on smaller devices. */}
+      {!reducedEffects && gpuTier !== "pending" && gpuTier !== "low" && (
         <Suspense fallback={null}>
           <HeroScene scrollYProgress={scrollYProgress} />
         </Suspense>
@@ -214,7 +201,7 @@ export function Hero() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={!showIntro ? { opacity: 1, scale: 1 } : {}}
               transition={{ delay: 0.48, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-              className="group/pill flex items-center gap-2 px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold tracking-wider uppercase border border-accent bg-accent/5 text-accent hover:bg-accent/10 hover:shadow-[0_0_15px_rgba(223,225,4,0.15)] active:scale-[0.97] transition-all duration-300 cursor-pointer disabled:opacity-50"
+              className="group/pill flex items-center gap-2 px-2 py-1.5 md:px-3.5 rounded-full font-mono text-[10px] font-bold tracking-wider uppercase border border-accent bg-accent/5 text-accent hover:bg-accent/10 hover:shadow-[0_0_15px_rgba(223,225,4,0.15)] active:scale-[0.97] transition-all duration-300 cursor-pointer disabled:opacity-50"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
@@ -229,7 +216,7 @@ export function Hero() {
 
           {/* Headline: Rise-up text mask animations (Emil-style) */}
           {/* RULE 3: Framer Motion owns typography, text reveals smoothly */}
-          <h1 className="font-display text-[clamp(2.8rem,9vw,6.8rem)] font-bold uppercase tracking-tighter leading-[0.82] text-ink -ml-1 text-balance">
+          <h1 className="font-display text-[10vw] md:text-[clamp(2.8rem,9vw,6.8rem)] font-bold uppercase tracking-tighter leading-[0.82] text-ink -ml-1 text-balance">
             {headlineLines.map((line, lineIdx) => (
               <div key={lineIdx} className="overflow-hidden block py-1">
                 <motion.span
@@ -237,13 +224,13 @@ export function Hero() {
                   animate={!showIntro ? { y: 0 } : {}}
                   transition={{
                     duration: 0.8,
-                    delay: 0.5 + lineIdx * 0.1,
+                    delay: phone ? 0 : 0.5 + lineIdx * 0.1,
                     ease: [0.23, 1, 0.32, 1], // ease-out-strong
                   }}
                   className="block origin-bottom"
                 >
                   {line.map((word, wordIdx) => (
-                    <span key={wordIdx} className={word === "visual" ? "text-accent font-semibold inline-block" : "inline-block"}>
+                    <span key={wordIdx} className={word === "visual" ? "max-md:ml-[0.18em] text-accent font-semibold inline-block" : "inline-block"}>
                       {word}{" "}
                     </span>
                   ))}

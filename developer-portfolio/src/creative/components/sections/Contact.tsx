@@ -65,7 +65,7 @@ export function Contact() {
             className="lg:col-span-7 flex flex-col justify-between"
           >
             <div className="space-y-8">
-              <h2 className="font-display text-[clamp(2.5rem,5.5vw,5rem)] font-bold uppercase tracking-tighter leading-[0.85] text-ink -ml-1 text-balance">
+              <h2 className="font-display text-[8.5vw] md:text-[clamp(2.5rem,5.5vw,5rem)] font-bold uppercase tracking-tighter leading-[0.85] text-ink -ml-1 text-balance">
                 Let&apos;s craft
                 <br />
                 the{" "}
@@ -78,7 +78,7 @@ export function Contact() {
             </div>
 
             <div className="mt-16 pt-8 border-t border-border space-y-8">
-              <div className="inline-flex items-center gap-3 px-5 py-2.5 border border-border">
+              <div className="inline-flex items-center gap-3 px-3 md:px-5 py-2.5 border border-border">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
@@ -91,7 +91,7 @@ export function Contact() {
               <div className="flex flex-col gap-4">
                 <a
                   href={`mailto:${resumeData.personal.email}`}
-                  className="group flex items-center gap-4 text-2xl font-display font-bold uppercase tracking-tighter text-ink hover:text-accent transition-colors duration-300 w-fit"
+                  className="group flex items-center gap-2 text-[5vw] md:gap-4 md:text-2xl max-w-full [overflow-wrap:anywhere] font-display font-bold uppercase tracking-tighter text-ink hover:text-accent transition-colors duration-300 w-fit"
                 >
                   <Mail
                     size={24}
@@ -180,7 +180,7 @@ export function Contact() {
             }}
             className="lg:col-span-5"
           >
-            <div className="border-2 border-border p-8 md:p-12">
+            <div className="border-2 border-border p-4 md:p-12">
               <form onSubmit={handleSubmit} className="space-y-8">
                 <div className="space-y-2">
                   <label
@@ -195,7 +195,7 @@ export function Contact() {
                     name="name"
                     required
                     placeholder="MANAN SHAH"
-                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300"
+                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-base md:text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300"
                   />
                 </div>
 
@@ -212,7 +212,7 @@ export function Contact() {
                     name="email"
                     required
                     placeholder="MANAN@GMAIL.COM"
-                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300"
+                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-base md:text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300"
                   />
                 </div>
 
@@ -229,7 +229,7 @@ export function Contact() {
                     required
                     rows={4}
                     placeholder="TELL ME ABOUT YOUR PROJECT..."
-                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300 resize-none"
+                    className="w-full bg-transparent border-b-2 border-border px-0 py-4 text-base md:text-2xl text-ink font-bold uppercase tracking-tighter placeholder-muted focus:outline-none focus:border-accent transition-colors duration-300 resize-none"
                   />
                 </div>
 
@@ -237,7 +237,7 @@ export function Contact() {
                   <button
                     type="submit"
                     disabled={isSubmitting || submitStatus === "success"}
-                    className="group w-full flex items-center justify-between bg-ink text-bg px-8 py-5 font-bold text-sm uppercase tracking-tighter hover:bg-accent hover:text-accent-ink transition-all duration-300 disabled:opacity-80 active:scale-[0.98]"
+                    className="group w-full flex items-center justify-between bg-ink text-bg px-3 md:px-8 py-5 font-bold text-sm uppercase tracking-tighter hover:bg-accent hover:text-accent-ink transition-all duration-300 disabled:opacity-80 active:scale-[0.98]"
                   >
                     <span className="text-lg font-medium">
                       {isSubmitting

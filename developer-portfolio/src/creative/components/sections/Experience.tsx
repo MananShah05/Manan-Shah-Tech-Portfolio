@@ -24,7 +24,7 @@ export function Experience() {
           transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
           className="mb-16 space-y-4"
         >
-          <h2 className="font-display text-5xl md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.85] text-ink -ml-1">
+          <h2 className="font-display text-[clamp(1.5rem,8.5vw,3rem)] md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.85] text-ink -ml-1">
             Where I&apos;ve
             <br />
             <span className="text-ink-muted">visualized.</span>

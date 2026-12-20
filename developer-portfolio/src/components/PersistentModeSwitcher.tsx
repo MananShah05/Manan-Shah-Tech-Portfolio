@@ -46,7 +46,7 @@ export const PersistentModeSwitcher: React.FC = () => {
       transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.6 }}
       className="fixed z-[150] flex items-center gap-1 p-1.5 rounded-full border backdrop-blur-xl perf-solid"
       style={{
-        bottom: isMobile ? "6.5rem" : "1.5rem",
+        bottom: isMobile ? `calc(${mode === "swe" ? "4.25rem" : "0.75rem"} + env(safe-area-inset-bottom))` : "1.5rem",
         right: isMobile ? "1rem" : "1.5rem",
         backgroundColor: "var(--glass-bg)",
         borderColor: "var(--glass-border)",
@@ -65,10 +65,10 @@ export const PersistentModeSwitcher: React.FC = () => {
             aria-label={`${meta.label} mode`}
             aria-pressed={active}
             title={meta.label}
-            className="relative flex items-center gap-1.5 rounded-full px-2.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer outline-none transition-colors duration-300"
+            className="relative flex items-center gap-1.5 rounded-full max-md:min-h-10 max-md:min-w-10 max-md:justify-center px-2.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer outline-none transition-colors duration-300"
             style={{
               backgroundColor: active ? `rgba(${meta.accent}, 0.16)` : "transparent",
-              color: active ? `rgb(${meta.accent})` : "var(--fg-muted)",
+              color: active ? (isMobile ? "var(--fg)" : `rgb(${meta.accent})`) : "var(--fg-muted)",
             }}
           >
             {charging && (
@@ -81,7 +81,7 @@ export const PersistentModeSwitcher: React.FC = () => {
             )}
             <span className="shrink-0 flex items-center justify-center">{meta.icon}</span>
             {/* Active label expands; inactive collapse to dots on desktop, hidden on mobile */}
-            {active && <span className="whitespace-nowrap leading-none">{meta.label}</span>}
+            {active && <span className="max-[360px]:hidden whitespace-nowrap leading-none">{meta.label}</span>}
           </button>
         );
       })}

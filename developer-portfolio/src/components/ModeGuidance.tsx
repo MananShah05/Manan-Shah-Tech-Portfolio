@@ -1,3 +1,4 @@
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Compass, X, Terminal, TrendingUp, Sparkles } from "lucide-react";
@@ -6,17 +7,15 @@ import { usePortfolioMode, type PortfolioMode } from "../hooks/usePortfolioMode"
 export default function ModeGuidance() {
   const { mode, triggerTransition, isTransitioning } = usePortfolioMode();
   const [isOpen, setIsOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = usePhoneLayout();
   const [showPulse, setShowPulse] = useState(false);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
-
-  useEffect(() => {
+    if (isMobile) {
+      setIsOpen(false);
+      setShowPulse(false);
+      return;
+    }
     // Check if the user has completed the tour
     const completed = localStorage.getItem("portfolio-tour-completed");
     if (!completed) {
@@ -27,7 +26,7 @@ export default function ModeGuidance() {
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [isMobile]);
 
   const handleDismiss = () => {
     setIsOpen(false);
@@ -96,7 +95,7 @@ export default function ModeGuidance() {
             title="Portfolio Guide"
             className="fixed z-[160] rounded-full p-3 border shadow-lg backdrop-blur-xl perf-solid cursor-pointer flex items-center justify-center transition-colors duration-300"
             style={{
-              bottom: isMobile ? "6.5rem" : "1.5rem",
+              bottom: isMobile ? `calc(${mode === "swe" ? "4.25rem" : "0.75rem"} + env(safe-area-inset-bottom))` : "1.5rem",
               left: isMobile ? "1rem" : "1.5rem",
               backgroundColor: "var(--glass-bg)",
               borderColor: "var(--glass-border)",
@@ -124,9 +123,11 @@ export default function ModeGuidance() {
             animate={{ opacity: 1, y: 0, x: 0, scale: 1 }}
             exit={{ opacity: 0, y: isMobile ? 15 : 0, x: isMobile ? 0 : -15, scale: 0.95 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed z-[160] rounded-2xl border p-5 shadow-[0_12px_40px_rgba(0,0,0,0.15)] backdrop-blur-xl perf-solid select-none"
+            className="fixed z-[170] rounded-2xl border p-5 shadow-[0_12px_40px_rgba(0,0,0,0.15)] backdrop-blur-xl perf-solid select-none"
             style={{
-              bottom: isMobile ? "11.5rem" : "1.5rem",
+              bottom: isMobile ? "calc(0.75rem + env(safe-area-inset-bottom))" : "1.5rem",
+              maxHeight: isMobile ? "calc(100dvh - 2rem - env(safe-area-inset-bottom))" : undefined,
+              overflowY: isMobile ? "auto" : undefined,
               left: isMobile ? "1rem" : "1.5rem",
               backgroundColor: "var(--glass-bg)",
               borderColor: "var(--glass-border)",

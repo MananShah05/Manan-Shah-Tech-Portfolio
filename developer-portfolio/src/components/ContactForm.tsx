@@ -221,7 +221,7 @@ export default function ContactForm() {
             }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="grid sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {fields.slice(0, 2).map((field) => (
                 <div key={field.name} className="relative">
                   <label

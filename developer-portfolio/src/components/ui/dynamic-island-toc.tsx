@@ -96,7 +96,7 @@ export function DynamicIslandTOC({
   const [isVisible, setIsVisible] = useState(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("toc-visible");
-      return stored !== "false";
+      return stored === null ? window.innerWidth >= 768 : stored !== "false";
     }
     return true;
   });
@@ -106,6 +106,7 @@ export function DynamicIslandTOC({
     const handleVisibilityChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ visible: boolean }>;
       setIsVisible(customEvent.detail.visible);
+      if (window.innerWidth < 768) setIsExpanded(customEvent.detail.visible);
     };
 
     window.addEventListener("dynamic-island-visibility", handleVisibilityChange);
@@ -130,9 +131,7 @@ export function DynamicIslandTOC({
         .map((el, index) => {
           // Find closest parent section with an ID to use as the navigation target
           const parentSection = el.closest("section");
-          if (parentSection && parentSection.id) {
-            el.id = parentSection.id;
-          } else if (!el.id) {
+          if (!parentSection?.id && !el.id) {
             const generatedId =
               el.textContent
                 ?.toLowerCase()
@@ -154,9 +153,10 @@ export function DynamicIslandTOC({
           }
 
           // Override text using our high-fidelity SECTION_NAME_MAP
-          const text = SECTION_NAME_MAP[el.id] || el.getAttribute("data-toc-title") || el.textContent || "Section";
+          const id = parentSection?.id || el.id;
+          const text = SECTION_NAME_MAP[id] || el.getAttribute("data-toc-title") || el.textContent || "Section";
 
-          return { id: el.id, text, level, element: el };
+          return { id, text, level, element: el };
         });
 
       // Sort by DOM order mathematically
@@ -259,7 +259,7 @@ export function DynamicIslandTOC({
                 borderRadius: isExpanded ? 20 : 22,
               }}
               transition={islandTransition}
-              style={{ cursor: isExpanded ? "default" : "pointer" }}
+              style={{ maxWidth: "calc(100vw - 2rem)", maxHeight: "calc(100dvh - 110px)", cursor: isExpanded ? "default" : "pointer" }}
               className="relative overflow-hidden border border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-xl text-[var(--fg)] shadow-2xl"
             >
               {/* CLOSED PILL CONTENT */}
@@ -352,6 +352,7 @@ export function DynamicIslandTOC({
                               targetElement.scrollIntoView({ behavior: "smooth" });
                             }
                             setIsExpanded(false);
+                            if (window.innerWidth < 768) setTOCVisible(false);
                           }}
                           style={{ paddingLeft: `${paddingLeft}px` }}
                           className={cn(

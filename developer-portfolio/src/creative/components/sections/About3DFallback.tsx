@@ -7,7 +7,7 @@ export function About3DStatic() {
       <SceneFallback type="static" className="flex-1" />
       <div className="mt-4 text-center">
         <p className="font-mono text-[9px] text-ink-muted uppercase">
-          Signature C4D Sculpt // Power-Saving Mode
+          Signature C4D Sculpt<span className="max-md:hidden"> // Power-Saving Mode</span>
         </p>
       </div>
     </div>

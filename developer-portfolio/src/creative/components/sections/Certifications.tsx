@@ -28,7 +28,7 @@ export function Certifications() {
           transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
           className="mb-16 space-y-6"
         >
-          <h2 className="font-display text-5xl md:text-7xl font-bold uppercase tracking-tighter leading-[0.85] text-bg -ml-1">
+          <h2 className="font-display text-[clamp(1.5rem,8.5vw,3rem)] md:text-7xl font-bold uppercase tracking-tighter leading-[0.85] text-bg -ml-1">
             Professional
             <br />
             Certifications.
@@ -46,17 +46,17 @@ export function Certifications() {
                   onClick={() => toggleExpand(i)}
                   className="flex items-center justify-between py-6 lg:py-8 cursor-pointer group transition-colors duration-200 hover:text-accent select-none"
                 >
-                  <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2 md:gap-6">
                     {/* Index identifier */}
                     <span className="font-mono text-xs text-ink-muted group-hover:text-accent/60">
                       0{i + 1}
                     </span>
-                    <h3 className="font-display text-xl md:text-3xl font-bold uppercase tracking-tighter transition-colors duration-200">
+                    <h3 className="font-display text-lg max-md:[overflow-wrap:anywhere] md:text-3xl font-bold uppercase tracking-tighter transition-colors duration-200">
                       {cert.name}
                     </h3>
                   </div>
 
-                  <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2 md:gap-6">
                     {/* Status Badge */}
                     <span className="hidden md:inline-flex items-center gap-2 px-3 py-1 border border-border/30 rounded-full text-[10px] font-mono uppercase tracking-widest text-ink-muted group-hover:border-accent/40 group-hover:text-accent transition-colors duration-200">
                       <span className={`w-1.5 h-1.5 rounded-full ${cert.status === "Active" ? "bg-accent" : "bg-orange"}`} />

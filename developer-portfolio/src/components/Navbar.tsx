@@ -44,7 +44,7 @@ export default function Navbar() {
   const [isTOCVisible, setIsTOCVisible] = useState(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("toc-visible");
-      return stored !== "false";
+      return stored === null ? window.innerWidth >= 768 : stored !== "false";
     }
     return true;
   });
@@ -89,7 +89,7 @@ export default function Navbar() {
           : "bg-transparent"
           }`}
       >
-        <div className="max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 lg:px-16">
           <div className="flex items-center justify-between h-16 md:h-20">
             <motion.a
               href="#"
@@ -208,7 +208,7 @@ export default function Navbar() {
 
               {/* Mobile Table of Contents Restore Button */}
               <AnimatePresence>
-                {!isTOCVisible && (
+                {!isQuantMode && !isTOCVisible && (
                   <motion.button
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}

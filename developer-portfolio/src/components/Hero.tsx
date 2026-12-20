@@ -85,7 +85,7 @@ export default function Hero() {
             duration: 25,
             repeat: Infinity,
             ease: "easeInOut",
-            delay: 3,
+            delay: isMobile ? 0 : 3,
           }}
           className="absolute bottom-1/4 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] pointer-events-none"
           style={{ backgroundColor: "var(--secondary)", opacity: 0.03, zIndex: 0 }}
@@ -117,9 +117,9 @@ export default function Hero() {
         style={{ scale: heroScale, opacity: heroOpacity }}
         className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 pt-24 md:pt-32 pb-12 md:pb-16"
       >
-        <div className="grid lg:grid-cols-2 gap-16 lg:gap-12 items-center min-h-[80vh]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-12 items-center min-h-[80vh]">
           {/* LEFT — Identity & messaging */}
-          <div className="order-2 lg:order-1 flex flex-col justify-center">
+          <div className="order-1 md:order-2 lg:order-1 flex flex-col justify-center">
             {/* Top label removed */}
 
 
@@ -128,8 +128,8 @@ export default function Hero() {
               <motion.h1
                 initial={skipBlur ? { opacity: 0, y: 40, filter: "blur(0px)" } : { opacity: 0, y: 40, filter: "blur(8px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{ duration: 1, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif text-[clamp(2.6rem,6.2vw,5rem)] leading-[1.05] tracking-[-0.02em]"
+                transition={{ duration: 1, delay: isMobile ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="font-serif text-[clamp(2rem,9.6vw,2.6rem)] md:text-[clamp(2.6rem,6.2vw,5rem)] leading-[1.05] tracking-[-0.02em]"
                 style={{ color: "var(--fg)" }}
               >
                 Building systems
@@ -152,7 +152,7 @@ export default function Hero() {
                     style={{ backgroundColor: "var(--accent)", opacity: 0.2 }}
                     initial={{ width: 0 }}
                     animate={{ width: "100%" }}
-                    transition={{ duration: 0.8, delay: 1.2 }}
+                    transition={{ duration: 0.8, delay: isMobile ? 0 : 1.2 }}
                   />
                 </span>
                 <span style={{ color: "var(--fg-subtle)" }}>,</span>
@@ -161,8 +161,8 @@ export default function Hero() {
               <motion.h1
                 initial={skipBlur ? { opacity: 0, y: 40, filter: "blur(0px)" } : { opacity: 0, y: 40, filter: "blur(8px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{ duration: 1, delay: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif text-[clamp(2.6rem,6.2vw,5rem)] leading-[1.05] tracking-[-0.02em] mt-1"
+                transition={{ duration: 1, delay: isMobile ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="font-serif text-[clamp(2rem,9.6vw,2.6rem)] md:text-[clamp(2.6rem,6.2vw,5rem)] leading-[1.05] tracking-[-0.02em] mt-1"
                 style={{ color: "var(--fg)" }}
               >
                 and respond
@@ -174,7 +174,7 @@ export default function Hero() {
             <motion.p
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.8, delay: isMobile ? 0 : 0.95, ease: [0.22, 1, 0.36, 1] }}
               className="text-[15px] md:text-base max-w-md leading-relaxed mb-5"
               style={{ color: "var(--fg-muted)" }}
             >
@@ -186,8 +186,8 @@ export default function Hero() {
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 1.1, ease: [0.22, 1, 0.36, 1] }}
-              className="grid grid-cols-2 lg:flex lg:flex-nowrap items-center gap-2 mb-5 overflow-visible w-full lg:w-auto"
+              transition={{ duration: 0.7, delay: isMobile ? 0 : 1.1, ease: [0.22, 1, 0.36, 1] }}
+              className="max-md:order-1 grid grid-cols-2 lg:flex lg:flex-nowrap items-center gap-2 mb-5 overflow-visible w-full lg:w-auto"
             >
               {trustChips.map((chip, i) => (
                 <motion.div
@@ -196,17 +196,17 @@ export default function Hero() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{
                     duration: 0.5,
-                    delay: 1.2 + i * 0.08,
+                    delay: isMobile ? 0 : 1.2 + i * 0.08,
                     ease: [0.22, 1, 0.36, 1] as const,
                   }}
                   whileHover={{ y: -3, scale: 1.03 }}
-                  className="glass-light rounded-full px-3 py-1.5 flex items-center justify-center gap-1.5 cursor-default whitespace-nowrap keep-nowrap w-full"
+                  className="glass-light rounded-full px-1 md:px-3 py-1.5 flex items-center justify-center gap-1.5 cursor-default whitespace-nowrap keep-nowrap w-full"
                 >
                   <span style={{ color: "var(--accent)", opacity: 0.5 }}>
                     {chip.icon}
                   </span>
                   <span
-                    className="text-[11px] font-medium keep-nowrap"
+                    className="text-[11px] max-[360px]:text-[10px] font-medium keep-nowrap"
                     style={{ color: "var(--fg-muted)" }}
                   >
                     {chip.label}
@@ -219,8 +219,8 @@ export default function Hero() {
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 1.35 }}
-              className="mb-6"
+              transition={{ duration: 0.6, delay: isMobile ? 0 : 1.35 }}
+              className="max-md:order-2 mb-6"
             >
               <div
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-mono"
@@ -242,14 +242,14 @@ export default function Hero() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 1.3, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center gap-4"
+              transition={{ duration: 0.8, delay: isMobile ? 0 : 1.3, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-wrap items-center gap-2 md:gap-4 max-md:mb-6"
             >
               <motion.button
                 onClick={() => handleNavClick("#projects")}
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
-                className="group relative px-5 py-2.5 rounded-xl text-sm font-semibold text-white overflow-hidden cursor-pointer"
+                className="group relative px-2 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white overflow-hidden cursor-pointer"
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 <span className="relative z-10 flex items-center gap-2">
@@ -275,7 +275,7 @@ export default function Hero() {
                 onClick={() => window.open("https://drive.google.com/drive/folders/1wxNikownhCSbqn9dmFCRce7f4ZjpgjuU?usp=sharing", "_blank")}
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-300"
+                className="px-2 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition-all duration-300"
                 style={{
                   backgroundColor: "var(--glass-bg)",
                   color: "var(--fg)",
@@ -294,10 +294,10 @@ export default function Hero() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             transition={{
               duration: 1.2,
-              delay: 0.8,
+              delay: isMobile ? 0 : 0.8,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="order-1 lg:order-2 relative"
+            className="order-2 md:order-1 lg:order-2 relative"
           >
             <div className="relative w-full max-w-lg mx-auto lg:mx-0 lg:ml-auto">
               <DeveloperDashboard />

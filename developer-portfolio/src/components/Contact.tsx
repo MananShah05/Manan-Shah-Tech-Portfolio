@@ -67,7 +67,7 @@ export default function Contact() {
           subtitle="I am actively seeking AI/ML internships, software engineering roles, and full-time opportunities. If you are building at the edge of applied intelligence, I would love to contribute."
         />
 
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 mt-8 md:mt-16 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mt-8 md:mt-16 items-stretch">
 
           {/* Left Column: Merged Direct connection info */}
           <div className="lg:col-span-5 flex flex-col gap-6">
@@ -76,7 +76,7 @@ export default function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="glass-light rounded-3xl p-8 relative overflow-hidden h-full flex flex-col justify-between"
+              className="glass-light rounded-3xl p-4 md:p-8 relative overflow-hidden h-full flex flex-col justify-between"
             >
               <div
                 className="absolute top-0 right-0 w-64 h-64 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2"
@@ -102,7 +102,7 @@ export default function Contact() {
                   </span>
                   <a
                     href="mailto:mananshah.ms.01@gmail.com"
-                    className="group inline-flex items-center gap-1.5 sm:gap-2 text-[13px] min-[360px]:text-sm sm:text-base md:text-2xl font-mono tracking-tight font-semibold hover:text-[var(--accent)] transition-colors duration-300 mx-auto lg:mx-0"
+                    className="group inline-flex min-h-10 md:min-h-0 items-center gap-1.5 sm:gap-2 text-[13px] min-[360px]:text-sm sm:text-base md:text-2xl font-mono tracking-tight font-semibold hover:text-[var(--accent)] transition-colors duration-300 mx-auto lg:mx-0"
                   >
                     <span className="relative whitespace-nowrap">
                       mananshah.ms.01@gmail.com
@@ -130,7 +130,7 @@ export default function Contact() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.25em] block mb-3" style={{ color: "var(--fg-subtle)" }}>
                     Connect Channels
                   </span>
-                  <div className="flex flex-nowrap items-center gap-2 sm:gap-3 justify-center lg:justify-start">
+                  <div className="flex flex-wrap md:flex-nowrap items-center gap-2 sm:gap-3 justify-center lg:justify-start">
                     {socialChannels.map((channel) => (
                       <a
                         key={channel.ariaLabel}

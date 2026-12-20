@@ -105,15 +105,9 @@ function MobileDockItem({
   onClick,
 }: MobileDockItemProps) {
   return (
-    <div
-      onClick={onClick}
-      className={`dock-item ${className}`}
-      tabIndex={0}
-      role="button"
-      aria-haspopup="true"
-    >
+    <button type="button" onClick={onClick} className={`dock-item ${className}`}>
       {children}
-    </div>
+    </button>
   );
 }
 
@@ -291,7 +285,7 @@ export default function Dock({
     <div
       style={{
         position: "fixed",
-        bottom: isMobile ? "3rem" : "1rem",
+        bottom: isMobile ? "calc(0.75rem + env(safe-area-inset-bottom))" : "1rem",
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 100,

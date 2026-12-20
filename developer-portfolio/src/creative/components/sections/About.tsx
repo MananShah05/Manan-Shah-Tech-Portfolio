@@ -39,7 +39,7 @@ export function About() {
           className="flex flex-col space-y-12"
         >
           <div className="space-y-6">
-            <h2 className="font-display text-5xl md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.9] text-ink">
+            <h2 className="font-display text-[clamp(1.5rem,8.5vw,3rem)] md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.9] text-ink">
               Defying the
               <br />
               ordinary with
@@ -65,7 +65,7 @@ export function About() {
 
           {/* Visual Focus Grid */}
           <div className="grid grid-cols-3 gap-px bg-border border-2 border-border">
-            <div className="flex flex-col items-center gap-3 p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
+            <div className="flex flex-col items-center gap-3 p-2 md:p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
               <Layers
                 size={24}
                 className="text-accent group-hover:text-accent-ink transition-colors duration-300"
@@ -74,7 +74,7 @@ export function About() {
                 3D Design
               </span>
             </div>
-            <div className="flex flex-col items-center gap-3 p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
+            <div className="flex flex-col items-center gap-3 p-2 md:p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
               <Sparkles
                 size={24}
                 className="text-accent group-hover:text-accent-ink transition-colors duration-300"
@@ -83,7 +83,7 @@ export function About() {
                 Motion
               </span>
             </div>
-            <div className="flex flex-col items-center gap-3 p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
+            <div className="flex flex-col items-center gap-3 p-2 md:p-6 bg-bg group hover:bg-accent hover:text-accent-ink transition-all duration-300">
               <Film
                 size={24}
                 className="text-accent group-hover:text-accent-ink transition-colors duration-300"

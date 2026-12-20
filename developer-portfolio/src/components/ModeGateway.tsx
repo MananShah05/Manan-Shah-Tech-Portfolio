@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Terminal, TrendingUp, Sparkles, ArrowRight } from "lucide-react";
 import { usePortfolioMode, type PortfolioMode } from "../hooks/usePortfolioMode";
@@ -43,14 +44,40 @@ const CARDS: GatewayCard[] = [
 export const ModeGateway: React.FC = () => {
   const { enterMode } = usePortfolioMode();
   const [hovered, setHovered] = useState<PortfolioMode | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = usePhoneLayout();
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  if (isMobile) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-(--bg) px-4 py-6 text-(--fg)">
+        <header className="max-w-sm text-center">
+          <p className="mb-2 font-mono text-xs uppercase tracking-[0.25em] text-(--fg-muted)">Manan Shah</p>
+          <h1 className="font-serif text-[clamp(1.65rem,7vw,2.2rem)] italic leading-tight text-balance">
+            I build differently depending on what you need to see.
+          </h1>
+        </header>
+        <div className="grid w-full max-w-md gap-3 sm:max-w-4xl sm:grid-cols-3">
+          {CARDS.map(card => (
+            <button
+              key={card.mode}
+              className="flex min-h-[90px] items-center gap-3 sm:flex-col sm:items-start rounded-2xl border border-(--glass-border) bg-(--glass-bg) p-3 text-left active:scale-[0.98]"
+              onPointerDown={() => void prefetchMode(card.mode)}
+              onFocus={() => void prefetchMode(card.mode)}
+              onClick={() => enterMode(card.mode)}
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl"
+                style={{ background: `rgba(${card.accent}, 0.15)` }}>{card.icon}</span>
+              <span className="flex-1">
+                <span className="block font-mono text-xs font-bold uppercase tracking-wider">{card.label}</span>
+                <span className="font-serif text-lg max-[350px]:text-base italic leading-tight">{card.tagline}</span>
+              </span>
+              <ArrowRight size={18} className="sm:hidden" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-xs text-(--fg-muted)">You can switch views anytime.</p>
+      </main>
+    );
+  }
 
   return (
     <motion.div
@@ -79,7 +106,7 @@ export const ModeGateway: React.FC = () => {
       {/* Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 w-full max-w-4xl">
         {CARDS.map((card, i) => {
-          const dimmed = hovered !== null && hovered !== card.mode && !isMobile;
+          const dimmed = hovered !== null && hovered !== card.mode;
           return (
             <motion.button
               key={card.mode}
@@ -87,12 +114,12 @@ export const ModeGateway: React.FC = () => {
               // Start loading the lens as soon as the visitor shows intent.
               onPointerEnter={() => void prefetchMode(card.mode)}
               onFocus={() => void prefetchMode(card.mode)}
-              onMouseEnter={() => !isMobile && setHovered(card.mode)}
-              onMouseLeave={() => !isMobile && setHovered(null)}
+              onMouseEnter={() => setHovered(card.mode)}
+              onMouseLeave={() => setHovered(null)}
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.2 + i * 0.08 }}
-              whileHover={isMobile ? undefined : { y: -8 }}
+              whileHover={{ y: -8 }}
               whileTap={{ scale: 0.98 }}
               className="group relative flex flex-col items-start text-left rounded-2xl border p-6 sm:p-7 cursor-pointer outline-none transition-colors duration-300"
               style={{

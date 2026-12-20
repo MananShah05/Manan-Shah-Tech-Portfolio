@@ -17,7 +17,7 @@ export function Hackathons() {
           transition={{ duration: 0.6 }}
           className="mb-20 space-y-6"
         >
-          <h2 className="font-display text-5xl md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.9] text-ink">
+          <h2 className="font-display text-[clamp(1.5rem,8.5vw,3rem)] md:text-7xl lg:text-8xl font-bold uppercase tracking-tighter leading-[0.9] text-ink">
             48-hour sprints.
             <br />
             Real deliverables.
@@ -32,7 +32,7 @@ export function Hackathons() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-100px" }}
               transition={{ duration: 0.5, delay: i * 0.15 }}
-              className="group relative flex flex-col md:flex-row gap-6 md:gap-12 bg-bg hover:bg-accent hover:text-accent-ink transition-all duration-300 p-8"
+              className="group relative flex flex-col md:flex-row gap-6 md:gap-12 bg-bg hover:bg-accent hover:text-accent-ink transition-all duration-300 p-4 md:p-8"
             >
               {/* Date */}
               <div className="md:w-32 shrink-0">
@@ -42,12 +42,12 @@ export function Hackathons() {
               </div>
 
               {/* Content */}
-              <div className="flex-1 flex flex-wrap items-start justify-between gap-4">
+              <div className="flex-1 max-md:[overflow-wrap:anywhere] flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h3 className="font-display text-2xl md:text-3xl font-bold uppercase tracking-tighter group-hover:text-accent-ink transition-colors duration-300">
                     {event.event}
                   </h3>
-                  <div className="flex items-center gap-2 text-sm text-ink-muted group-hover:text-accent-ink/60 mt-1 transition-colors duration-300">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted group-hover:text-accent-ink/60 mt-1 transition-colors duration-300">
                     <span>{event.organizer}</span>
                     <span>·</span>
                     <span className="flex items-center gap-1">
@@ -81,7 +81,7 @@ export function Hackathons() {
               duration: 0.5,
               delay: events.length * 0.15,
             }}
-            className="relative flex items-center gap-4 p-8 border-2 border-dashed border-border"
+            className="relative flex items-center gap-4 p-4 md:p-8 border-2 border-dashed border-border"
           >
             <span className="relative flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange opacity-75" />

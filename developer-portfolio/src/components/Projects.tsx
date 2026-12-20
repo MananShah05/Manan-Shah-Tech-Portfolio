@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import DemoAccess from "./DemoAccess";
+import { createPortal } from "react-dom";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import SectionHeading from "./SectionHeading";
 import ShapeGrid from "./ShapeGrid";
 import { ArrowUpRight, X, Maximize2, ChevronDown, LayoutGrid, ChevronUp } from "lucide-react";
@@ -20,6 +22,11 @@ interface ProjectsProps {
   /** Filter to a single domain. Omitted → show all projects. */
   domain?: ProjectDomain;
   subtitle?: string;
+}
+
+// On phones the dock and view controls sit above the section stacking context.
+function ProjectOverlay({ children }: { children: React.ReactNode }) {
+  return usePhoneLayout() ? createPortal(children, document.body) : children;
 }
 
 export default function Projects({ domain, subtitle }: ProjectsProps) {
@@ -232,6 +239,7 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
         )}
       </div>
 
+      <ProjectOverlay>
       {/* Expanded Modal Backdrop */}
       <AnimatePresence>
         {selectedProject && (
@@ -241,27 +249,27 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 z-40 backdrop-blur-md bg-black/20 dark:bg-black/40"
+            className="fixed inset-0 z-40 max-md:z-[10000] backdrop-blur-md bg-black/20 dark:bg-black/40"
           />
         )}
       </AnimatePresence>
 
       {/* Expanded Modal Card */}
       {selectedProject && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center pt-[88px] md:pt-[104px] p-4 md:p-6 pb-6 pointer-events-none">
+        <div className="fixed inset-0 z-40 max-md:z-[10001] flex items-start justify-center pt-4 md:pt-[104px] p-4 md:p-6 pb-6 pointer-events-none">
           <motion.div
             layoutId={`project-card-${selectedProject.title}`}
-            className="w-full max-w-6xl max-h-[calc(100vh-120px)] md:max-h-[calc(100vh-140px)] overflow-y-auto overscroll-contain glass-light rounded-3xl pointer-events-auto border flex flex-col scrollbar-none"
+            className="w-full max-w-6xl max-h-[calc(100dvh-40px)] md:max-h-[calc(100vh-140px)] overflow-y-auto overscroll-contain glass-light rounded-3xl pointer-events-auto border flex flex-col scrollbar-none"
             style={{ backgroundColor: "var(--bg)", borderColor: "var(--glass-border)" }}
           >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className="flex flex-col flex-1 min-h-0"
+              className="flex flex-col flex-1 md:min-h-0"
             >
               {/* Modal Header */}
-              <div className="sticky top-0 z-10 flex items-center justify-between p-5 md:p-6 border-b backdrop-blur-xl" style={{ borderColor: "var(--glass-border)", backgroundColor: "var(--bg)" }}>
+              <div className="sticky top-0 z-10 flex items-center justify-between p-3 md:p-6 border-b backdrop-blur-xl" style={{ borderColor: "var(--glass-border)", backgroundColor: "var(--bg)" }}>
                 <div className="flex items-center gap-4">
                   <motion.div
                     layoutId={`project-icon-${selectedProject.title}`}
@@ -283,14 +291,15 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
                 </div>
                 <button
                   onClick={() => setSelectedProject(null)}
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label="Close project"
+                  className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   <X size={18} style={{ color: "var(--fg)" }} />
                 </button>
               </div>
 
               {/* Modal Body */}
-              <div className="p-5 md:p-6 grid lg:grid-cols-12 gap-6 lg:gap-10">
+              <div className="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
                 <div className="lg:col-span-8 space-y-5">
                   <div>
                     <p
@@ -401,6 +410,7 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
           </motion.div>
         </div>
       )}
+      </ProjectOverlay>
     </section>
   );
 }

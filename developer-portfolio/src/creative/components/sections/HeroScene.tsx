@@ -1,45 +1,13 @@
 "use client";
 
-import React, { useRef, useEffect, Suspense } from "react";
+import { useRef, useEffect, Suspense } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Environment } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { useSpring, a } from "@react-spring/three";
 import { MotionValue } from "framer-motion";
 import * as THREE from "three";
 import { useInViewport } from "@/hooks/useInViewport";
 import { SceneErrorBoundary } from "../ui/SceneErrorBoundary";
-
-// Preload the GLTF file at root to optimize performance (RULE 2: Performance gates)
-try {
-  useGLTF.preload("/models/hero.glb");
-} catch (e) {
-  // Catch preload errors in environments where assets aren't yet populated
-}
-
-// RULE 2: Performance gates (non-negotiable)
-// React-based Error Boundary to catch GLTF loading failures (e.g. 404)
-// and dynamically fall back to a procedural mesh without breaking the scene.
-class CanvasErrorBoundary extends React.Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: any) {
-    console.warn("R3F assets failed to load, switching to procedural fallback:", error);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
-  }
-}
 
 interface HeroSceneProps {
   scrollYProgress: MotionValue<number>;
@@ -133,15 +101,12 @@ function HeroMesh({ scrollYProgress }: HeroMeshProps) {
 
   return (
     <a.group ref={groupRef} rotation={spring.rotation as any} scale={spring.scale as any}>
-      <CanvasErrorBoundary fallback={<HeroProceduralFallback />}>
-        <HeroModel />
-      </CanvasErrorBoundary>
+      <HeroSculpt />
     </a.group>
   );
 }
 
-// Procedural visual fallback matching Emil aesthetic if hero.glb is 404 (RULE 2)
-function HeroProceduralFallback() {
+function HeroSculpt() {
   const innerMeshRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
@@ -169,26 +134,4 @@ function HeroProceduralFallback() {
       </mesh>
     </group>
   );
-}
-
-function HeroModel() {
-  const { scene } = useGLTF("/models/hero.glb");
-
-  // RULE 2: Performance gates - dispose materials/geometries on unmount
-  useEffect(() => {
-    return () => {
-      scene.traverse((child: any) => {
-        if (child.isMesh) {
-          child.geometry.dispose();
-          if (Array.isArray(child.material)) {
-            child.material.forEach((m: THREE.Material) => m.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-      });
-    };
-  }, [scene]);
-
-  return <primitive object={scene} />;
 }

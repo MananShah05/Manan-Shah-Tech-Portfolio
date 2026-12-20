@@ -1,6 +1,9 @@
 
 
+import { usePhoneLayout } from "@/hooks/usePhoneLayout";
+
 interface SceneFallbackProps {
+  variant?: number;
   type?: "skeleton" | "static";
   imageUrl?: string;
   videoUrl?: string;
@@ -11,11 +14,26 @@ interface SceneFallbackProps {
 // Suspend all R3F canvases: wrap in <Suspense fallback={<Skeleton />}>
 // Show static image or video fallback for low GPU tiers
 export function SceneFallback({
+  variant = 0,
   type = "skeleton",
   imageUrl,
   videoUrl,
   className = "",
 }: SceneFallbackProps) {
+  const phone = usePhoneLayout();
+  if (phone && type === "static" && !imageUrl && !videoUrl) {
+    return (
+      <div className={`relative flex items-center justify-center overflow-hidden bg-surface ${className}`} aria-hidden="true">
+        <svg viewBox="-160 -120 320 240" className="absolute inset-0 h-full w-full text-accent" fill="none">
+          {Array.from({ length: 32 }, (_, i) => (
+            <ellipse key={i} rx={94 - variant * 4} ry={26 + variant * 6}
+              transform={`rotate(${i * (3 + variant) + 15}) translate(${variant * 3} 0)`}
+              stroke="currentColor" strokeWidth="1.2" opacity={0.35 + i / 50} />
+          ))}
+        </svg>
+      </div>
+    );
+  }
   if (type === "static") {
     if (videoUrl) {
       return (

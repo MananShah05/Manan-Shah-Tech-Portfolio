@@ -1,36 +1,13 @@
 "use client";
 
-import React, { Suspense, useRef, useEffect } from "react";
+import { Suspense, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, useGLTF, Environment } from "@react-three/drei";
+import { OrbitControls, Environment } from "@react-three/drei";
 import { EffectComposer, Bloom, ChromaticAberration } from "@react-three/postprocessing";
 import { SceneFallback } from "../ui/SceneFallback";
 import { SceneErrorBoundary } from "../ui/SceneErrorBoundary";
 import { useInViewport } from "@/hooks/useInViewport";
 import * as THREE from "three";
-
-// React Error Boundary to capture GLTF load issues and fall back (RULE 2)
-class CanvasErrorBoundary extends React.Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: any) {
-    console.warn("About GLB model failed to load. Initializing procedural C4D fallback system:", error);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
-  }
-}
 
 // RULE 2: Performance gates - the low-GPU / power-saving presentation lives in
 // About3DFallback.tsx so it renders without loading three.js at all.
@@ -126,37 +103,12 @@ function AboutSceneContainer() {
 
   return (
     <group ref={groupRef}>
-      <CanvasErrorBoundary fallback={<AboutProceduralFallback />}>
-        <AboutModel />
-      </CanvasErrorBoundary>
+      <AboutSculpt />
     </group>
   );
 }
 
-function AboutModel() {
-  const { scene } = useGLTF("/models/about.glb");
-
-  // RULE 2: Dispose materials/geometries on unmount
-  useEffect(() => {
-    return () => {
-      scene.traverse((child: any) => {
-        if (child.isMesh) {
-          child.geometry.dispose();
-          if (Array.isArray(child.material)) {
-            child.material.forEach((m: THREE.Material) => m.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-      });
-    };
-  }, [scene]);
-
-  return <primitive object={scene} />;
-}
-
-// Procedural visual system for signature sculpt fallback (RULE 1 & 2)
-function AboutProceduralFallback() {
+function AboutSculpt() {
   const innerRef = useRef<THREE.Mesh>(null);
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);

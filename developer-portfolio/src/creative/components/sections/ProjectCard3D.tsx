@@ -1,36 +1,12 @@
 "use client";
 
-import React, { useRef, Suspense, useEffect } from "react";
+import { useRef, Suspense } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Environment } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { SceneFallback } from "../ui/SceneFallback";
 import { SceneErrorBoundary } from "../ui/SceneErrorBoundary";
 import { useInViewport } from "@/hooks/useInViewport";
 import * as THREE from "three";
-
-// React Error Boundary to catch 404/loading errors on model assets (RULE 2)
-class CanvasErrorBoundary extends React.Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch() {
-    // Suppress console crash, log warning
-    console.warn("Card GLB not found, loading domains-specific procedural fallback.");
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
-  }
-}
 
 interface ProjectCard3DProps {
   projectSlug: string;
@@ -130,37 +106,12 @@ function CardMesh({ projectSlug, isHovered }: CardMeshProps) {
 
   return (
     <group ref={groupRef}>
-      <CanvasErrorBoundary fallback={<ProjectCardProceduralFallback slug={projectSlug} />}>
-        <CardModel slug={projectSlug} />
-      </CanvasErrorBoundary>
+      <ProjectSculpt slug={projectSlug} />
     </group>
   );
 }
 
-function CardModel({ slug }: { slug: string }) {
-  const { scene } = useGLTF(`/models/${slug}.glb`);
-
-  // RULE 2: Dispose resources on unmount
-  useEffect(() => {
-    return () => {
-      scene.traverse((child: any) => {
-        if (child.isMesh) {
-          child.geometry.dispose();
-          if (Array.isArray(child.material)) {
-            child.material.forEach((m: THREE.Material) => m.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-      });
-    };
-  }, [scene]);
-
-  return <primitive object={scene} />;
-}
-
-// Procedural visual components if GLB file does not exist (RULE 1 & 2)
-function ProjectCardProceduralFallback({ slug }: { slug: string }) {
+function ProjectSculpt({ slug }: { slug: string }) {
   const meshRef = useRef<THREE.Group>(null);
   
   useFrame((state) => {

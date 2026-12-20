@@ -1,57 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import Lottie from "lottie-react";
 import { motion, type Variants } from "framer-motion";
 
-interface LottieItemProps {
-  name: string;
-  url: string;
-  index: number;
-}
-
-export function LottieItem({ name, url, index }: LottieItemProps) {
-  const [animationData, setAnimationData] = useState<any>(null);
-  const [error, setError] = useState(false);
-  const lottieRef = useRef<any>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    
-    // Fetch Lottie JSON from CDN
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load Lottie asset");
-        return res.json();
-      })
-      .then((data) => {
-        if (isMounted) setAnimationData(data);
-      })
-      .catch((err) => {
-        console.warn(`Lottie JSON not found or blocked by CORS for ${name}, running SVG fallback:`, err);
-        if (isMounted) setError(true);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [url, name]);
-
-  // RULE 3: UI Hover interactions play/stop using lottie refs
-  // RULE 5: Hover durations are 200ms enter and 150ms exit (handled via CSS transition on the wrapper card)
-  const handleMouseEnter = () => {
-    if (lottieRef.current) {
-      lottieRef.current.play();
-    }
-  };
-
-  const handleMouseLeave = () => {
-    if (lottieRef.current) {
-      lottieRef.current.stop(); // stop and reset to frame 0
-    }
-  };
-
-  // RULE 4: Animation easing - 50ms stagger scroll enter reveal
+function SkillItem({ name, index }: { name: string; index: number }) {
   const itemVariants: Variants = {
     hidden: { opacity: 0, y: 25 },
     visible: {
@@ -68,25 +19,11 @@ export function LottieItem({ name, url, index }: LottieItemProps) {
   return (
     <motion.div
       variants={itemVariants}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
       className="group flex flex-col items-center justify-center p-6 border border-border bg-surface hover:border-accent transition-all duration-300 relative cursor-pointer min-h-[150px] select-none"
       style={{ transitionDuration: "200ms" }} // Hover enter (Rule 5)
     >
       <div className="w-16 h-16 flex items-center justify-center relative transition-transform duration-300 group-hover:scale-105">
-        {animationData ? (
-          <Lottie
-            lottieRef={lottieRef}
-            animationData={animationData}
-            autoplay={false}
-            loop={true}
-            style={{ width: "100%", height: "100%" }}
-          />
-        ) : error ? (
-          <SVGFallbackIcon name={name} />
-        ) : (
-          <div className="w-6 h-6 border-2 border-transparent border-t-accent rounded-full animate-spin" />
-        )}
+        <SkillIcon name={name} />
       </div>
       <span className="font-mono text-[9px] uppercase tracking-widest text-ink-muted group-hover:text-accent font-bold mt-4 transition-colors duration-300">
         {name}
@@ -95,7 +32,7 @@ export function LottieItem({ name, url, index }: LottieItemProps) {
   );
 }
 
-function SVGFallbackIcon({ name }: { name: string }) {
+function SkillIcon({ name }: { name: string }) {
   if (name === "Cinema 4D") {
     // 3D wireframe cube representing C4D
     return (
@@ -134,24 +71,7 @@ function SVGFallbackIcon({ name }: { name: string }) {
 }
 
 export default function LottieSkillGrid() {
-  const tools = [
-    {
-      name: "Cinema 4D",
-      url: "https://lottie.host/8024976c-31c3-4d64-b615-ce1bbcb62544/6d9kZJdYf1.json",
-    },
-    {
-      name: "After Effects",
-      url: "https://lottie.host/02008f1b-c12e-4b6f-8703-e8ecf6630f9a/tQZ2xS7o1U.json",
-    },
-    {
-      name: "Premiere Pro",
-      url: "https://lottie.host/27d35ca2-63bc-42b7-a37a-f88db2b53a06/H9aP4hW8gE.json",
-    },
-    {
-      name: "Photoshop",
-      url: "https://lottie.host/2e23d1c1-4b13-41c3-88bc-467617b01d1c/J2uN9YwL2b.json",
-    },
-  ];
+  const tools = ["Cinema 4D", "After Effects", "Premiere Pro", "Photoshop"];
 
   const gridVariants = {
     hidden: {},
@@ -161,7 +81,7 @@ export default function LottieSkillGrid() {
   return (
     <div className="w-full relative z-10 my-12">
       <p className="font-mono text-[9px] uppercase tracking-widest text-ink-muted mb-4 font-bold border-b border-border/20 pb-2">
-        Creative Tools Integration (Hover to Animate)
+        Creative Tools Integration<span className="max-md:hidden"> (Hover to Animate)</span>
       </p>
       
       <motion.div
@@ -172,12 +92,7 @@ export default function LottieSkillGrid() {
         className="grid grid-cols-2 md:grid-cols-4 gap-px bg-border border border-border"
       >
         {tools.map((tool, i) => (
-          <LottieItem
-            key={tool.name}
-            name={tool.name}
-            url={tool.url}
-            index={i}
-          />
+          <SkillItem key={tool} name={tool} index={i} />
         ))}
       </motion.div>
     </div>

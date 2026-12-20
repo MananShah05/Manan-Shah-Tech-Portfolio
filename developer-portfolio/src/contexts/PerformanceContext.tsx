@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import { MotionConfig } from "framer-motion";
 import {
   REDUCED_MOTION_QUERY,
@@ -51,6 +52,7 @@ function readReducedMotion(): boolean {
 }
 
 export function PerformanceProvider({ children }: { children: ReactNode }) {
+  const phone = usePhoneLayout();
   const [override] = useState(readPerfOverride);
   const [hardwareLow] = useState(detectLowEndHardware);
   const [reducedMotion, setReducedMotion] = useState(readReducedMotion);
@@ -71,6 +73,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
   // One shared GPU probe, with a timeout so a slow network can't hold effects back.
   useEffect(() => {
+    if (phone && override !== "full") return;
     let active = true;
     const timer = window.setTimeout(() => {
       if (active) setGpu((g) => (g.tier === "pending" ? { tier: "unknown", weak: false } : g));
@@ -82,10 +85,10 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [phone, override]);
 
   const lowPower =
-    override === "lite" || (override !== "full" && (hardwareLow || gpu.weak || fpsLow));
+    override === "lite" || (override !== "full" && (phone || hardwareLow || gpu.weak || fpsLow));
   const reducedEffects = lowPower || reducedMotion;
 
   // Safety net for devices the static hints miss: a sustained < 30 fps

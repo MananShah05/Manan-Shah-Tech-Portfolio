@@ -747,6 +747,7 @@ export function Projects() {
                       </Suspense>
                     ) : (
                       <SceneFallback
+                        variant={i + 1}
                         type={cardScene === "static" ? "static" : "skeleton"}
                         className="w-full h-full"
                       />
