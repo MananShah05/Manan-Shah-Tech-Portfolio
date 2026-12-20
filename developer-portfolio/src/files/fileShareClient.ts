@@ -1,4 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { MAX_FILE_SIZE } from "./format";
 import { Upload, type DetailedError } from "tus-js-client";
 
 /**
@@ -19,19 +20,8 @@ const REMOVE_BATCH_SIZE = 100;
 const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/+$/, "");
 const supabaseAnonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? "");
 
-/** Owner login email and cryptographic verifier hash (SHA-256). */
 export const OWNER_EMAIL = String(import.meta.env.VITE_FILE_SHARE_EMAIL ?? "mananshah.ms.01@gmail.com").trim();
-const OWNER_PASSWORD_HASH = "a660681d6826458dfa494c3b5a99a43a7b7ffd289bf1e107f85159bed2b4e994";
 export const isFileShareConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
-async function verifyPassword(password: string): Promise<boolean> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  return hashHex === OWNER_PASSWORD_HASH;
-}
 
 export type FileShareErrorKind =
   | "auth"
@@ -214,83 +204,36 @@ async function signOutQuietly(): Promise<void> {
   }
 }
 
-/** Confirms the signed-in account is on the owner allowlist; signs out otherwise. */
+/** The same owner check also guards every storage operation through RLS. */
 export async function assertOwner(session: Session): Promise<void> {
-  const { data, error } = await getClient()
-    .from("file_share_owners")
-    .select("user_id")
-    .eq("user_id", session.user.id)
-    .maybeSingle();
-
+  if (!session.user.id) throw new FileShareError("auth", "Sign in again.");
+  const { data, error } = await getClient().rpc("is_file_share_owner");
   if (error) {
     await signOutQuietly();
-    const missingTable =
-      error.code === "PGRST205" || error.code === "42P01" || /file_share_owners/.test(error.message);
-    throw missingTable
+    throw error.code === "PGRST202" || error.code === "42883"
       ? new FileShareError("setup", SETUP_MESSAGE)
       : new FileShareError("network", "Couldn't verify access. Try again.");
   }
-  if (!data) {
+  if (data !== true) {
     await signOutQuietly();
     throw new FileShareError("not-owner", "This account isn't allowed to use file sharing.");
   }
 }
 
-export async function isSessionActive(): Promise<boolean> {
-  try {
-    if (sessionStorage.getItem("ms-file-share-unlocked") === "true") {
-      return true;
-    }
-  } catch {
-    /* ignore */
+export async function signIn(password: string) {
+  const { data, error } = await getClient().auth.signInWithPassword({ email: OWNER_EMAIL, password });
+  if (error?.code === "email_provider_disabled") {
+    throw new FileShareError("setup", "Enable the email provider in Supabase Auth for the owner account.");
   }
-  const session = await getSession();
-  return Boolean(session);
+  if (error?.status === 429) throw new FileShareError("rate-limit", "Too many attempts. Wait before retrying.");
+  if (error || !data.session) throw new FileShareError("auth", "Owner sign-in failed. Check your password and connection.");
+  await assertOwner(data.session);
+  return { email: data.session.user.email ?? OWNER_EMAIL };
 }
 
-export async function signIn(password: string, email: string = OWNER_EMAIL): Promise<{ email: string; session?: Session }> {
-  const trimmed = password.trim();
-  const valid = await verifyPassword(trimmed);
-  if (!valid) {
-    throw new FileShareError("auth", "That password didn't work.");
-  }
-
-  // Persist session unlock in sessionStorage for the active tab
-  try {
-    sessionStorage.setItem("ms-file-share-unlocked", "true");
-  } catch {
-    /* ignore */
-  }
-
-  // Attempt Supabase server auth in parallel if owner credentials are created
-  let session: Session | undefined = undefined;
-  try {
-    const { data } = await getClient().auth.signInWithPassword({ email, password: trimmed });
-    if (data?.session) {
-      session = data.session;
-      try {
-        await assertOwner(session);
-      } catch {
-        /* allow hardcoded unlock */
-      }
-    }
-  } catch {
-    /* allow hardcoded unlock */
-  }
-
-  return { email, session };
-}
-
-/** Ends this device's session (other devices stay signed in). */
 export async function signOut(): Promise<void> {
-  try {
-    sessionStorage.removeItem("ms-file-share-unlocked");
-  } catch {
-    /* ignore */
-  }
   await signOutQuietly();
 }
-
 
 /** Updates owner account password conforming to Password_Policy (Req 2.1, 2.11). */
 export async function updatePassword(newPassword: string): Promise<void> {
@@ -338,15 +281,16 @@ async function listRaw(folder: string): Promise<StorageListItem[]> {
 export async function listFolder(folder: string): Promise<FileEntry[]> {
   const items = await listRaw(folder);
   return items
-    .filter((item) => item.name !== FOLDER_PLACEHOLDER)
+    .filter((item) => item.name !== FOLDER_PLACEHOLDER && (folder || item.name !== PART_ROOT))
     .map((item): FileEntry => {
       const isFolder = item.id === null;
+      const parts = isFolder ? null : parseMarker(item.name);
       return {
         kind: isFolder ? "folder" : "file",
-        name: item.name,
+        name: parts?.name ?? item.name,
         path: joinPath(folder, item.name),
-        size: isFolder ? 0 : Number(item.metadata?.size ?? 0),
-        mimeType: isFolder ? "" : String(item.metadata?.mimetype ?? ""),
+        size: isFolder ? 0 : parts?.size ?? Number(item.metadata?.size ?? 0),
+        mimeType: isFolder ? "" : parts ? mimeFor(parts.name) : String(item.metadata?.mimetype ?? ""),
         createdAt: item.created_at,
         updatedAt: item.updated_at,
       };
@@ -412,11 +356,11 @@ export interface StartedUpload {
 }
 
 /** Threshold below which we use the simpler standard upload instead of TUS. */
-const STANDARD_UPLOAD_LIMIT = 50 * 1024 * 1024; // 50 MiB
+const STANDARD_UPLOAD_LIMIT = TUS_CHUNK_SIZE;
 
 /**
  * Standard (non-resumable) upload via Supabase's REST API.
- * Simpler and more reliable for files under 50 MiB.
+ * Only used for files up to 6 MiB.
  */
 function startStandardUpload(
   file: File,
@@ -518,11 +462,12 @@ function startTusUpload(
           cacheControl: "3600",
         },
         fingerprint: async () =>
-          ["ms-file-share", objectName, file.size, file.lastModified, file.type].join(":"),
+          ["ms-file-share", endpoint, objectName, file.size, file.lastModified, file.type].join(":"),
         onBeforeRequest: async (req) => {
           req.setHeader("apikey", supabaseAnonKey);
           const session = await getSession();
-          const token = session?.access_token || supabaseAnonKey;
+          if (!session) throw new FileShareError("auth", "Sign in again to upload.");
+          const token = session.access_token;
           req.setHeader("authorization", `Bearer ${token}`);
         },
         onProgress,
@@ -552,8 +497,10 @@ function startTusUpload(
 
   const name = uniqueName(baseName, taken);
   const done = getSession().then((session) => {
-    const initialToken = session?.access_token || supabaseAnonKey;
-    return attempt(name, 3, initialToken);
+    if (canceled) throw new FileShareError("canceled", "Upload canceled.");
+    if (!session) throw new FileShareError("auth", "Sign in again to upload.");
+    const initialToken = session.access_token;
+    return attempt(name, folder.startsWith(PART_ROOT + "/") ? 0 : 3, initialToken);
   });
 
   return {
@@ -568,8 +515,61 @@ function startTusUpload(
   };
 }
 
+// A visible marker is published only when every private part is stored.
+// Stable part paths let a rename move just the marker.
+const PART_ROOT = ".ms-parts";
+const PART_BYTES = 7 * TUS_CHUNK_SIZE;
+
+function parseMarker(path: string) {
+  const match = /^(.+)(\.ms-parts-(\d+)-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}))$/.exec(path);
+  if (!match) return null;
+  const size = Number(match[3]);
+  if (size <= PART_BYTES || size > MAX_FILE_SIZE) return null;
+  const paths = Array.from({ length: Math.ceil(size / PART_BYTES) },
+    (_, i) => `${PART_ROOT}/${match[4]}/${i}.part`);
+  return { name: match[1], suffix: match[2], size, paths };
+}
+
+function startMultipart(file: File, folder: string, existing: Iterable<string>,
+  progress: (sent: number, total: number) => void): StartedUpload {
+  const name = uniqueName(sanitizeName(file.name), new Set(existing));
+  const id = crypto.randomUUID();
+  const marker = joinPath(folder, `${name}.ms-parts-${file.size}-${id}`);
+  let current: StartedUpload | undefined;
+  let canceled = false;
+  const completed: string[] = [];
+  const check = () => {
+    if (canceled) throw new FileShareError("canceled", "Upload canceled.");
+  };
+  const done = (async () => {
+    try {
+      for (let offset = 0; offset < file.size; offset += PART_BYTES) {
+        check();
+        const part = new File([file.slice(offset, offset + PART_BYTES)], `${completed.length}.part`,
+          { type: "application/octet-stream", lastModified: file.lastModified });
+        current = startTusUpload(part, joinPath(PART_ROOT, id), [],
+          sent => progress(offset + sent, file.size));
+        completed.push(await current.done);
+      }
+      check();
+      const { error } = await bucket().upload(marker, new Blob(["1"]), { upsert: false });
+      if (error) throw describeStorageError(error);
+      completed.push(marker);
+      check();
+      return marker;
+    } catch (error) {
+      await removePaths(completed).catch(() => undefined);
+      if (error instanceof FileShareError && error.kind === "network") {
+        throw new FileShareError("network", "Connection lost. Select the large file again to restart.");
+      }
+      throw error;
+    }
+  })();
+  return { name, done, cancel() { canceled = true; current?.cancel(); } };
+}
+
 /**
- * Picks the best upload strategy: standard REST for files ≤ 50 MiB,
+ * Picks the best upload strategy: standard REST for files up to 6 MiB,
  * resumable TUS for anything larger.
  */
 export function startUpload(
@@ -578,6 +578,10 @@ export function startUpload(
   existingNames: Iterable<string>,
   onProgress: (sent: number, total: number) => void
 ): StartedUpload {
+  if (file.size > MAX_FILE_SIZE) {
+    return { name: file.name, done: Promise.reject(new FileShareError("too-large", "Maximum file size is 1 GB.")), cancel() {} };
+  }
+  if (file.size > PART_BYTES) return startMultipart(file, folder, existingNames, onProgress);
   if (file.size <= STANDARD_UPLOAD_LIMIT) {
     return startStandardUpload(file, folder, existingNames, onProgress);
   }
@@ -595,6 +599,14 @@ export async function createDownloadLink(
   downloadName: string,
   expiresInSeconds: number
 ): Promise<string> {
+  const parts = parseMarker(path);
+  if (parts) {
+    const { data, error } = await bucket().createSignedUrls(parts.paths, expiresInSeconds);
+    if (error) throw describeStorageError(error);
+    const urls = parts.paths.map(path => data.find(item => item.path === path)?.signedUrl);
+    if (urls.some(url => !url)) throw new FileShareError("unknown", "Some file parts are unavailable.");
+    return JSON.stringify({ size: parts.size, urls });
+  }
   const { data, error } = await bucket().createSignedUrl(path, expiresInSeconds, {
     download: downloadName,
   });
@@ -602,42 +614,71 @@ export async function createDownloadLink(
   return data.signedUrl;
 }
 
-/**
- * Triggers a robust browser download that strictly preserves the original filename
- * and extension across all browsers and operating systems.
- * Uses a same-origin Blob URL so `anchor.download` is strictly honored,
- * falling back to direct anchor click if fetch fails.
- */
-export async function triggerFileDownload(url: string, fileName: string): Promise<void> {
+function isStorageLink(value: string) {
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Download failed with status ${res.status}`);
-    const rawBlob = await res.blob();
-    const expectedMime = mimeFor(fileName);
-    const blob = new Blob([rawBlob], { type: expectedMime });
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = fileName;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-  } catch {
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.target = "_blank";
-    anchor.rel = "noopener noreferrer";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+    const url = new URL(value);
+    return url.origin === new URL(supabaseUrl).origin &&
+      url.pathname.startsWith(`/storage/v1/object/sign/${FILE_SHARE_BUCKET}/`) &&
+      url.searchParams.has("token");
+  } catch { return false; }
+}
+
+function readParts(value: string): { size: number; urls: string[] } | null {
+  try {
+    const { size, urls } = JSON.parse(value);
+    if (!Number.isSafeInteger(size) || size <= PART_BYTES || size > MAX_FILE_SIZE ||
+        !Array.isArray(urls) || urls.length !== Math.ceil(size / PART_BYTES) ||
+        !urls.every(url => typeof url === "string" && isStorageLink(url))) return null;
+    return { size, urls };
+  } catch { return null; }
+}
+
+export function validDownload(value: string) {
+  return isStorageLink(value) || !!readParts(value);
+}
+
+type Output = { write: (data: Blob) => Promise<void>; close: () => Promise<void>; abort: () => Promise<void> };
+type SavePicker = (options: { suggestedName: string }) => Promise<{ createWritable: () => Promise<Output> }>;
+
+export async function triggerFileDownload(value: string, fileName: string): Promise<void> {
+  const parts = readParts(value);
+  if (!parts && !isStorageLink(value)) throw new Error("Invalid file link.");
+  const picker = (window as Window & { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
+  // Stream one part at a time to disk where available. Other browsers use blob-backed downloads.
+  const output = parts && picker && navigator.userActivation?.isActive
+    ? await (await picker.call(window, { suggestedName: fileName })).createWritable() : null;
+  const blobs: Blob[] = [];
+  try {
+    let written = 0;
+    for (const url of parts?.urls ?? [value]) {
+      const response = await fetch(url, { credentials: "omit", redirect: "error" });
+      if (!response.ok) throw new Error(`Download failed (${response.status})`);
+      const blob = await response.blob();
+      if (parts && blob.size !== Math.min(PART_BYTES, parts.size - written)) {
+        throw new Error("Incomplete file part.");
+      }
+      if (output) await output.write(blob);
+      else blobs.push(blob);
+      written += blob.size;
+    }
+    if (output) return await output.close();
+  } catch (error) {
+    await output?.abort().catch(() => undefined);
+    throw error;
   }
+  const objectUrl = URL.createObjectURL(new Blob(blobs, { type: mimeFor(fileName) }));
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
 }
 
 /** Downloads through the browser, strictly preserving the original file name and extension. */
 export async function downloadFile(entry: FileEntry): Promise<void> {
-  const url = await createDownloadLink(entry.path, entry.name, 60);
+  const url = await createDownloadLink(entry.path, entry.name, parseMarker(entry.path) ? 3600 : 60);
   await triggerFileDownload(url, entry.name);
 }
 
@@ -666,7 +707,7 @@ export async function renameFile(
   if (new Set(siblingNames).has(clean)) {
     throw new FileShareError("conflict", `Something named “${clean}” already exists here.`);
   }
-  const target = joinPath(parentOf(entry.path), clean);
+  const target = joinPath(parentOf(entry.path), clean + (parseMarker(entry.path)?.suffix ?? ""));
   const { error } = await bucket().move(entry.path, target);
   if (error) throw describeStorageError(error);
   return target;
@@ -709,5 +750,6 @@ async function removePaths(paths: string[]): Promise<void> {
 
 /** Deletes a file, or a folder and everything inside it. */
 export async function deleteEntry(entry: FileEntry): Promise<void> {
-  await removePaths(entry.kind === "folder" ? await collectObjectPaths(entry.path) : [entry.path]);
+  const paths = entry.kind === "folder" ? await collectObjectPaths(entry.path) : [entry.path];
+  await removePaths(paths.flatMap(path => [...(parseMarker(path)?.paths ?? []), path]));
 }

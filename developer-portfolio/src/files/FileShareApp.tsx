@@ -6,8 +6,8 @@ import { leaveFiles } from "@/lib/filesRoute";
 import {
   FileShareError,
   assertOwner,
+  validDownload,
   getSession,
-  isSessionActive,
   isFileShareConfigured,
   onSignedOut,
   signOut,
@@ -76,13 +76,13 @@ function writeSessionStart(time: number) {
 function parseShareParams(): { fileName: string; downloadUrl: string } | null {
   if (typeof window === "undefined") return null;
   const { hash } = window.location;
-  if (!hash.startsWith("#/files/share") && !hash.includes("url=")) return null;
+  if (!hash.startsWith("#/files/share?")) return null;
   const qIdx = hash.indexOf("?");
   if (qIdx === -1) return null;
   const params = new URLSearchParams(hash.slice(qIdx + 1));
   const url = params.get("url");
   const name = params.get("name");
-  if (!url) return null;
+  if (!url || !validDownload(url)) return null;
   return {
     downloadUrl: url,
     fileName: name || "downloaded-file",
@@ -125,7 +125,7 @@ export default function FileShareApp() {
     let active = true;
     (async () => {
       try {
-        const activeSession = await isSessionActive();
+        const activeSession = await getSession();
         if (!activeSession) {
           if (active) setPhase({ name: "locked" });
           return;
@@ -142,14 +142,7 @@ export default function FileShareApp() {
           if (active) setPhase({ name: "locked", notice: IDLE_NOTICE });
           return;
         }
-        const serverSession = await getSession();
-        if (serverSession) {
-          try {
-            await assertOwner(serverSession);
-          } catch {
-            /* allow hardcoded fallback */
-          }
-        }
+        await assertOwner(activeSession);
         const now = Date.now();
         writeLastActive(now);
         if (!sessionStart) writeSessionStart(now);
@@ -324,6 +317,7 @@ export default function FileShareApp() {
                 theme={theme}
                 notice={phase.notice}
                 onUnlocked={() => {
+                  writeSessionStart(Date.now());
                   writeLastActive(Date.now());
                   setPhase({ name: "unlocked" });
                 }}

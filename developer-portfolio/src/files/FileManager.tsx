@@ -48,7 +48,7 @@ import {
 } from "./fileShareClient";
 import { Dialog } from "./Dialog";
 import {
-  STORAGE_QUOTA,
+  MAX_FILE_SIZE,
   formatBytes,
   formatDate,
   iconFor,
@@ -119,6 +119,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
   const [dialog, setDialog] = useState<DialogState>(null);
   const [dragActive, setDragActive] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [downloads, setDownloads] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const [uploadValidationError, setUploadValidationError] = useState<string | null>(null);
   const [showPrivacyNotice, setShowPrivacyNotice] = useState(() => {
@@ -277,7 +278,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
     waiting.slice(0, Math.max(0, MAX_PARALLEL_UPLOADS - running)).forEach(beginUpload);
   }, [uploads, beginUpload]);
 
-  const busy = uploads.some((u) => u.status === "queued" || u.status === "uploading");
+  const busy = downloads > 0 || uploads.some((u) => u.status === "queued" || u.status === "uploading");
 
   useEffect(() => {
     onBusyChangeRef.current(busy);
@@ -297,15 +298,12 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       const target = folderRef.current;
       const accepted: File[] = [];
       const rejectedErrors: string[] = [];
-      let runningUsed = entriesRef.current.reduce((acc, e) => acc + e.size, 0);
-
       for (const file of files) {
-        const check = validateUploadFile(file, runningUsed);
+        const check = validateUploadFile(file);
         if (!check.valid) {
           rejectedErrors.push(check.error);
         } else {
           accepted.push(file);
-          runningUsed += file.size;
         }
       }
 
@@ -334,7 +332,11 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
   );
 
 
-  const cancelUpload = (id: number) => handles.current.get(id)?.cancel();
+  const cancelUpload = (id: number) => {
+    const handle = handles.current.get(id);
+    if (handle) handle.cancel();
+    else dropUpload(id);
+  };
 
   const onPickFiles = (event: ChangeEvent<HTMLInputElement>) => {
     enqueue(Array.from(event.target.files ?? []));
@@ -413,9 +415,6 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
   const totalSize = entries.reduce((sum, e) => sum + e.size, 0);
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pagedEntries = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const usedBytes = totalSize;
-  const availableBytes = Math.max(0, STORAGE_QUOTA - usedBytes);
-  const quotaPercent = Math.min(100, Math.round((usedBytes / STORAGE_QUOTA) * 100));
   const segments = folder ? folder.split("/") : [];
   const siblingNames = useMemo(() => entries.map((e) => e.name), [entries]);
 
@@ -426,10 +425,15 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
   const handleDownload = useCallback(
     async (entry: FileEntry) => {
       try {
+        setDownloads(count => count + 1);
         announce(`Downloading ${entry.name}…`);
         await downloadFile(entry);
       } catch (err) {
-        announce(errorMessage(err, `Couldn't download ${entry.name}.`));
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          setUploadValidationError(errorMessage(err, `Couldn't download ${entry.name}.`));
+        }
+      } finally {
+        setDownloads(count => count - 1);
       }
     },
     [announce]
@@ -500,7 +504,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
             <ShieldCheck size={18} className="shrink-0 mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
             <div>
               <strong className="text-(--fg) block mb-0.5">Privacy & Storage Policy</strong>
-              Files are stored privately in your dedicated Supabase storage with an automatic 30-day retention baseline. Uploaded files are encrypted at rest and excluded from search-engine indexing. Shared links are revocable and time-bounded.
+              Only the owner can manage files. Anyone with a share link can download the file until the link expires. Large files use multiple storage objects and count toward your Supabase storage allowance.
             </div>
           </div>
           <button
@@ -520,7 +524,9 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         </div>
       )}
 
-      {/* File Validation Error Alert (Req 5.4, 5.5, 5.6) */}
+      {downloads > 0 && (
+        <p role="status" className="mb-4 text-sm">Downloading… Keep this tab open until the transfer finishes.</p>
+      )}
       {uploadValidationError && (
         <div
           role="alert"
@@ -549,7 +555,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
           style={{ borderColor: theme.danger, color: theme.danger }}
         >
           <WifiOff size={18} className="shrink-0" aria-hidden="true" />
-          You're offline. Uploads pause and resume once you reconnect.
+          You're offline. Reconnect to continue. Retry any failed uploads.
         </div>
       )}
 
@@ -652,7 +658,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       >
         <CloudUpload size={20} aria-hidden="true" style={{ color: "var(--accent)" }} />
         <span>
-          {dragActive ? "Drop to upload here" : "Drag files here, or"}{" "}
+          {dragActive ? "Drop to upload here" : "Drag files up to 1 GB here, or"}{" "}
           {!dragActive && (
             <button
               type="button"
@@ -749,32 +755,15 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         )}
       </div>
 
-      {/* Quota & Summary (Req 5.11) */}
+      {/* Current folder summary */}
       <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-(--fg-subtle)">
         <p className={theme.label}>
           {folderCount > 0 && `${folderCount} folder${folderCount === 1 ? "" : "s"} · `}
           {fileCount} file{fileCount === 1 ? "" : "s"}
         </p>
         <p className="font-mono">
-          Quota: {formatBytes(usedBytes)} / 5 GB ({quotaPercent}%) · {formatBytes(availableBytes)} available
+          {formatBytes(totalSize)} in this folder · {formatBytes(MAX_FILE_SIZE)} max per file
         </p>
-      </div>
-
-      <div
-        className="mt-2 h-1.5 w-full bg-(--fg)/10 rounded-full overflow-hidden"
-        role="progressbar"
-        aria-label="Storage quota usage"
-        aria-valuenow={quotaPercent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className="h-full transition-[width] duration-300"
-          style={{
-            width: `${Math.max(quotaPercent, usedBytes > 0 ? 1 : 0)}%`,
-            backgroundColor: quotaPercent > 90 ? theme.danger : "var(--accent)",
-          }}
-        />
       </div>
 
       {dialog?.type === "share" && (
@@ -1133,6 +1122,7 @@ function ShareDialog({ entry, theme, onClose, announce }: ShareDialogProps) {
             </label>
             <button
               type="button"
+              hidden={link.directUrl.startsWith("{")}
               onClick={() => setShowDirect(!showDirect)}
               className="text-xs text-(--accent) hover:underline cursor-pointer"
             >

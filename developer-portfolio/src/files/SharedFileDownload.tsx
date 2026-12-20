@@ -31,10 +31,11 @@ export function SharedFileDownload({ fileName, downloadUrl, onGoToFiles }: Share
       setDownloaded(true);
       window.setTimeout(() => setDownloaded(false), 4000);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(
         err instanceof Error && err.message.includes("400")
           ? "This link has expired. Please ask the sender to generate a new share link."
-          : "Download couldn't be completed automatically. Try using the direct link below."
+          : "Download failed. Check your connection or request a new link."
       );
     } finally {
       setDownloading(false);
@@ -96,7 +97,7 @@ export function SharedFileDownload({ fileName, downloadUrl, onGoToFiles }: Share
             ) : downloaded ? (
               <>
                 <Check size={18} aria-hidden="true" />
-                Downloaded!
+                Download started
               </>
             ) : (
               <>
@@ -107,7 +108,7 @@ export function SharedFileDownload({ fileName, downloadUrl, onGoToFiles }: Share
           </button>
 
           {/* Direct fallback link */}
-          <div className="pt-2">
+          {!downloadUrl.startsWith("{") && <div className="pt-2">
             <a
               href={downloadUrl}
               download={fileName}
@@ -118,7 +119,7 @@ export function SharedFileDownload({ fileName, downloadUrl, onGoToFiles }: Share
               Direct link (fallback)
               <ExternalLink size={12} aria-hidden="true" />
             </a>
-          </div>
+          </div>}
         </div>
 
         {/* Error message */}

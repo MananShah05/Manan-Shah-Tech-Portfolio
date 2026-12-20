@@ -77,13 +77,9 @@ export const ALLOWED_FILE_EXTENSIONS = new Set([
 export const ALLOWED_TYPES_DISPLAY =
   "PDF, TXT, MD, CSV, JSON, DOCX, XLSX, PPTX, JPEG, PNG, GIF, WebP, MP3, WAV, MP4, WebM, MOV, ZIP";
 
-export const MAX_FILE_SIZE = 250 * 1024 * 1024; // 250 MiB (Req 5.1)
-export const STORAGE_QUOTA = 5 * 1024 * 1024 * 1024; // 5 GiB (Req 5.2)
+export const MAX_FILE_SIZE = 1024 ** 3;
 
-export function validateUploadFile(
-  file: File,
-  currentUsedBytes: number
-): { valid: true } | { valid: false; error: string } {
+export function validateUploadFile(file: File): { valid: true } | { valid: false; error: string } {
   const ext = extensionOf(file.name);
   if (!ALLOWED_FILE_EXTENSIONS.has(ext)) {
     return {
@@ -96,14 +92,6 @@ export function validateUploadFile(
     return {
       valid: false,
       error: `“${file.name}” (${formatBytes(file.size)}) exceeds the maximum allowed file size of ${formatBytes(MAX_FILE_SIZE)}.`,
-    };
-  }
-
-  if (currentUsedBytes + file.size > STORAGE_QUOTA) {
-    const available = Math.max(0, STORAGE_QUOTA - currentUsedBytes);
-    return {
-      valid: false,
-      error: `Uploading “${file.name}” (${formatBytes(file.size)}) would exceed the 5 GB storage quota (${formatBytes(available)} available).`,
     };
   }
 
