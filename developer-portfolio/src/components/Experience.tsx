@@ -6,8 +6,8 @@ import { useTheme } from "../contexts/ThemeContext";
 const experiences = [
   {
     role: "Investments & Strategy Intern",
-    org: "Mercer LLC",
-    period: "Jun 2026 – Present",
+    org: "MARSH (Mercer LLC)",
+    period: "Jun 2026 – Sept 2026",
     icon: <BarChart3 size={18} />,
     bullets: [
       "Pension Strategy: Strategic advisory and long-term planning for institutional client pension schemes.",

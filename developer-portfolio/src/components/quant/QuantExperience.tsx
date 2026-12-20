@@ -15,7 +15,7 @@ import {
  * QMExperience — Industry internships in the Quant register.
  *
  * Reorganized layout for three experiences:
- * 1. Mercer LLC (Intern - Investments & Strategy)
+ * 1. MARSH (Mercer LLC) (Intern - Investments & Strategy)
  * 2. Stratezic (Data Analytics Intern)
  * 3. Hirji Logipack (Business Development Intern)
  *
@@ -43,11 +43,11 @@ interface ExperienceItem {
 const EXPERIENCES: ExperienceItem[] = [
   {
     role: "Investments & Strategy Intern",
-    org: "Mercer LLC",
-    period: "Jun 2026 – Present",
+    org: "MARSH (Mercer LLC)",
+    period: "Jun 2026 – Sept 2026",
     shortPeriod: "JUN 2026",
     icon: <BarChart3 size={16} />,
-    tag: "Active",
+    tag: "Completed",
     metricValue: "Strategy",
     metricLabel: "Pension strategy, portfolio intelligence, quant research, and alternative investments",
     bullets: [
