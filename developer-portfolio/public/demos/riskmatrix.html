@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiskMatrix · Guest demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e6efef;background:#0c151b;font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(20px,6vw,54px) 20px}
+header,article{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header{font-weight:700;padding-bottom:20px;border-bottom:1px solid #33454e}
+small,output{font:600 13px monospace;color:#72e2c6}
+h1{font:500 clamp(30px,6vw,48px)/1.1 Georgia,serif;margin:48px 0 16px}
+p{color:#b3c6ce;max-width:60ch}
+section{padding:clamp(16px,4vw,32px);background:#14232c;border-radius:18px;margin-top:30px;border:1px solid #30414b}
+input,select{display:block;width:100%;padding:12px;border-radius:8px;border:1px solid #526875;background:#0c151b;color:inherit;font:inherit;margin:12px 0;accent-color:#72e2c6}
+article{padding:16px 0;border-top:1px solid #30414b;flex-wrap:wrap}
+strong{color:#72e2c6;font:600 20px monospace}
+footer{margin-top:24px;color:#95aab4;font-size:14px}
+</style>
+<main>
+<header>RiskMatrix <small>GUEST DEMO</small></header>
+<h1>Portfolio stress test</h1>
+<p>A $100,000 portfolio holds 60% equities, 30% bonds and 10% cash. Move the equity market while keeping bonds and cash flat.</p>
+<section>
+<label for="control">Equity shock</label>
+<input id="control" type="range" min="-40" max="40" value="-15">
+<div id="results" aria-live="polite"></div>
+</section>
+<footer>Sample data only. Changes stay in this tab and reset on reload.</footer>
+</main>
+<script>
+const control = document.querySelector('#control');
+const results = document.querySelector('#results');
+function row(label, value) {
+  const item = document.createElement('article');
+  const metric = document.createElement('strong');
+  metric.textContent = value;
+  item.append(label, metric);
+  results.append(item);
+}
+function render() {
+  results.replaceChildren();
+  const shock = Number(control.value);
+  const usd = n => n.toLocaleString('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
+  row('Equity shock', shock + '%');
+  row('Portfolio return', (shock * 0.6).toFixed(1) + '%');
+  row('Gain or loss', usd(600 * shock));
+  row('Ending value', usd(100000 + 600 * shock));
+}
+control.addEventListener('input', render);
+render();
+</script>
+</html>

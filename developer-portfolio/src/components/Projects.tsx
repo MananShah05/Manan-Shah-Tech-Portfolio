@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import DemoAccess from "./DemoAccess";
 import SectionHeading from "./SectionHeading";
 import ShapeGrid from "./ShapeGrid";
 import { ArrowUpRight, X, Maximize2, ChevronDown, LayoutGrid, ChevronUp } from "lucide-react";
@@ -90,6 +91,14 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
                 y: { duration: 0.7, delay: (i % 3) * 0.12, ease: [0.22, 1, 0.36, 1] },
                 layout: { duration: 0.45, ease: [0.25, 1, 0.5, 1] },
               }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setSelectedProject(project);
+                }
+              }}
               onClick={() => setSelectedProject(project)}
               className="group cursor-pointer rounded-3xl p-6 relative overflow-hidden flex flex-col h-full glass-light border"
               style={{ borderColor: "var(--glass-border)" }}
@@ -138,6 +147,11 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
                   className="flex flex-wrap gap-2 mt-auto pt-4 border-t"
                   style={{ borderColor: "var(--glass-border)" }}
                 >
+                  {project.demo && (
+                    <span className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
+                      Test login available
+                    </span>
+                  )}
                   {project.stack.slice(0, 3).map((tech) => (
                     <span
                       key={tech}
@@ -354,6 +368,7 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
                     </div>
                   </div>
 
+                  <DemoAccess demo={selectedProject.demo} />
                   <div className="space-y-2.5">
                     {selectedProject.links?.map((link) => (
                       <a

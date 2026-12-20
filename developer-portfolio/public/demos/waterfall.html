@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waterfall · Guest demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e6efef;background:#0c151b;font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(20px,6vw,54px) 20px}
+header,article{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header{font-weight:700;padding-bottom:20px;border-bottom:1px solid #33454e}
+small,output{font:600 13px monospace;color:#72e2c6}
+h1{font:500 clamp(30px,6vw,48px)/1.1 Georgia,serif;margin:48px 0 16px}
+p{color:#b3c6ce;max-width:60ch}
+section{padding:clamp(16px,4vw,32px);background:#14232c;border-radius:18px;margin-top:30px;border:1px solid #30414b}
+input,select{display:block;width:100%;padding:12px;border-radius:8px;border:1px solid #526875;background:#0c151b;color:inherit;font:inherit;margin:12px 0;accent-color:#72e2c6}
+article{padding:16px 0;border-top:1px solid #30414b;flex-wrap:wrap}
+strong{color:#72e2c6;font:600 20px monospace}
+footer{margin-top:24px;color:#95aab4;font-size:14px}
+</style>
+<main>
+<header>Waterfall <small>GUEST DEMO</small></header>
+<h1>Exit waterfall</h1>
+<p>An investor paid $5M for 25% of a startup with a 1× non-participating preference. Move the exit value to see when conversion pays more.</p>
+<section>
+<label for="control">Exit value in millions of dollars</label>
+<input id="control" type="range" min="0" max="80" value="12">
+<div id="results" aria-live="polite"></div>
+</section>
+<footer>Sample data only. Changes stay in this tab and reset on reload.</footer>
+</main>
+<script>
+const control = document.querySelector('#control');
+const results = document.querySelector('#results');
+function row(label, value) {
+  const item = document.createElement('article');
+  const metric = document.createElement('strong');
+  metric.textContent = value;
+  item.append(label, metric);
+  results.append(item);
+}
+function render() {
+  results.replaceChildren();
+  const exit = Number(control.value);
+  const investor = Math.min(exit, Math.max(5, exit * 0.25));
+  const money = n => '$' + n.toFixed(2) + 'M';
+  row('Exit value', money(exit));
+  row('Investor election', exit > 20 ? 'Convert' : exit === 20 ? 'Equal payouts' : 'Preference');
+  row('Investor proceeds', money(investor));
+  row('Founder proceeds', money(exit - investor));
+}
+control.addEventListener('input', render);
+render();
+</script>
+</html>

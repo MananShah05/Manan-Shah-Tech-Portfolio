@@ -40,11 +40,82 @@ export type Project = {
   methods: string[];
   icon: React.ReactNode;
   color: string;
+  demo?: { note: string; email?: string; password?: string; preview?: string };
   links: { label: string; url: string }[];
 };
 
 export const projects: Project[] = [
   {
+    title: "TreasuryIQ — Bank Liquidity & Stress Testing",
+    domain: "quant",
+    summary: "Explore a synthetic bank balance sheet and see how rate moves, currency shocks and deposit withdrawals affect liquidity.",
+    problem: "Treasury teams need to see how several shocks interact across currencies and maturity dates.",
+    contributions: [
+      "Grouped assets and liabilities by currency and maturity bucket.",
+      "Built live scenario previews and an audit trail for saved runs.",
+      "Added a rule-based parser for plain-language stress scenarios."
+    ],
+    impact: "Visitors can compare stressed positions with the baseline and export the underlying data.",
+    stack: ["React", "FastAPI", "Python", "SQLite"],
+    methods: ["Duration", "FX Translation", "Deposit Runoff", "Maturity Ladder"],
+    icon: <Building size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [
+      { label: "Live Link", url: "https://treasuryiq-pi.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/TreasuryIQ" },
+    ],
+  },
+  {
+    title: "MARSH — Alternatives Portfolio Analytics",
+    domain: "quant",
+    summary: "Trace private-market portfolio returns and risk back to individual asset classes, then inspect holdings, trends and data quality.",
+    problem: "Portfolio totals can obscure which holdings drive exposure and performance.",
+    contributions: [
+      "Connected portfolio and date filters to allocation and return views.",
+      "Added an asset class explorer, ingestion monitor and data quality checks."
+    ],
+    impact: "The walkthrough connects aggregate performance with the underlying holdings.",
+    stack: ["Next.js", "React"],
+    methods: ["Asset Allocation", "Return Attribution", "Risk Contribution"],
+    icon: <Layers size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [
+      { label: "Live Link", url: "https://private-markets-finance-projects.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Private_Markets_Finance_Projects" },
+    ],
+  },
+  {
+    title: "Waterfall — Private Markets Valuation Workbench",
+    domain: "quant",
+    summary: "Model private deals across financing rounds, exit waterfalls, discounted cash flows and leveraged buyouts.",
+    problem: "Financing terms change how much of an exit reaches each investor.",
+    contributions: ["Built linked deal models and a one-page investment committee memo."],
+    impact: "The sample deal shows how a liquidation preference affects founder proceeds at different exit values.",
+    stack: ["Next.js", "TypeScript", "FastAPI", "Drizzle"],
+    methods: ["DCF", "LBO", "Liquidation Preferences", "Dilution"],
+    icon: <Layers size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [],
+    demo: { note: "Try a sample exit waterfall without a Clerk account.", preview: "waterfall" },
+  },
+  {
+    title: "Toolkit Research — 100 App Integrations",
+    domain: "swe",
+    summary: "A research dashboard comparing 100 apps as candidates for AI agent integrations.",
+    problem: "Teams planning integrations need a way to compare API availability and implementation effort.",
+    contributions: ["Organized the findings into a searchable table, build-order matrix and research walkthrough."],
+    impact: "Readers can review individual app findings alongside the proposed integration priorities.",
+    stack: ["HTML", "CSS", "JavaScript"],
+    methods: ["API Research", "Prioritization"],
+    icon: <Search size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    links: [
+      { label: "Live Link", url: "https://taskcomposio.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Task_Composio" },
+    ],
+  },
+  {
+    demo: {"note": "Stress-test a sample portfolio without signing up.", "preview": "riskmatrix"},
     title: "RiskMatrix — Multi-Asset Portfolio Risk Analytics Dashboard",
     domain: "quant",
     summary:
@@ -108,6 +179,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Compare fictional companies without signing up.", "preview": "stockintel"},
     title: "StockIntel — AI-Powered Investment Decision Support System",
     domain: "quant",
     summary:
@@ -133,6 +205,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Search sample reports. The live app uses Google for saved searches.", "preview": "finsearch"},
     title: "FinSearch — Semantic Search for Financial Documents",
     domain: "quant",
     summary:
@@ -291,7 +364,7 @@ export const projects: Project[] = [
     color: "from-[var(--accent)]/10 to-[var(--accent-light)]/5",
     links: [
       { label: "Live Link", url: "https://wall-cal.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05?tab=repositories" },
+      { label: "GitHub", url: "https://github.com/MananShah05/WallCal" },
     ],
   },
   {
@@ -319,6 +392,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Choose Patient Demo on the sign-in screen. Use fictional details only.", "email": "patient@mediflow.com", "password": "password123"},
     title: "MediFlow — Cloud Hospital Management System",
     domain: "swe",
     summary:
@@ -343,6 +417,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Choose the customer account on the login page.", "email": "customer@test.com", "password": "password123"},
     title: "Rekindle — Local Repair-Economy Marketplace",
     domain: "swe",
     summary:
@@ -367,6 +442,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "The sign-in form is simulated. Use these sample details.", "email": "demo@example.com", "password": "Explore2026!"},
     title: "RigForge — PC Build Configurator & Thermal Analysis",
     domain: "swe",
     summary:
@@ -558,6 +634,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Use this sample account to enter the HR dashboard.", "email": "manan.shah@peopleiq.com", "password": "admin123"},
     title: "PeopleIQ — Governed AI HR Intelligence",
     domain: "swe",
     summary:
@@ -591,6 +668,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Select Explore demo dashboard or use the sample details below. Use fictional information throughout onboarding.", "email": "demo@example.com", "password": "Explore2026!"},
     title: "Meridian — Financial Intelligence Cockpit",
     domain: "quant",
     summary:
@@ -657,6 +735,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    demo: {"note": "Open Sign in and submit the prefilled demo form."},
     title: "SupplyRadar — Supplier Risk Intelligence Platform",
     domain: "quant",
     summary:

@@ -1,3 +1,4 @@
+import DemoAccess from "../DemoAccess";
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -68,6 +69,8 @@ export const QMProjectCard: React.FC<QMProjectCardProps> = ({ project, index }) 
         </div>
       )}
 
+      <DemoAccess demo={project.demo} />
+
       {/* Links — external opened safely in a new tab */}
       {project.links.length > 0 && (
         <div className="flex flex-wrap gap-3 mt-auto pt-2">
@@ -107,7 +110,7 @@ export const QMProjects: React.FC = () => {
   const quantProjects = projectsByDomain("quant");
 
   return (
-    <QMSection id="projects" eyebrow="MODELS & PLATFORMS" title="Quantitative systems, shipped.">
+    <QMSection id="projects" eyebrow="MODELS & PLATFORMS" title="Quantitative models and platforms">
       {quantProjects.length === 0 ? (
         <p className="text-sm text-(--fg-muted)">No projects to display yet.</p>
       ) : (

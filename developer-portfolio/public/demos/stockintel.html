@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockIntel · Guest demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#e6efef;background:#0c151b;font:16px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(20px,6vw,54px) 20px}
+header,article{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header{font-weight:700;padding-bottom:20px;border-bottom:1px solid #33454e}
+small,output{font:600 13px monospace;color:#72e2c6}
+h1{font:500 clamp(30px,6vw,48px)/1.1 Georgia,serif;margin:48px 0 16px}
+p{color:#b3c6ce;max-width:60ch}
+section{padding:clamp(16px,4vw,32px);background:#14232c;border-radius:18px;margin-top:30px;border:1px solid #30414b}
+input,select{display:block;width:100%;padding:12px;border-radius:8px;border:1px solid #526875;background:#0c151b;color:inherit;font:inherit;margin:12px 0;accent-color:#72e2c6}
+article{padding:16px 0;border-top:1px solid #30414b;flex-wrap:wrap}
+strong{color:#72e2c6;font:600 20px monospace}
+footer{margin-top:24px;color:#95aab4;font-size:14px}
+</style>
+<main>
+<header>StockIntel <small>GUEST DEMO</small></header>
+<h1>Company snapshot</h1>
+<p>Compare the earnings multiples and operating margins of three fictional businesses. All figures cover the same twelve months.</p>
+<section>
+<label for="control">Company</label>
+<select id="control"><option>Northline Systems</option><option>Atlas Foods</option><option>Harbor Power</option></select>
+<div id="results" aria-live="polite"></div>
+</section>
+<footer>Sample data only. Changes stay in this tab and reset on reload.</footer>
+</main>
+<script>
+const control = document.querySelector('#control');
+const results = document.querySelector('#results');
+function row(label, value) {
+  const item = document.createElement('article');
+  const metric = document.createElement('strong');
+  metric.textContent = value;
+  item.append(label, metric);
+  results.append(item);
+}
+function render() {
+  results.replaceChildren();
+  const [price, eps, margin] = [[144,6,28],[63,4.5,9],[95,5,17]][control.selectedIndex];
+  row('Share price', '$' + price.toFixed(2));
+  row('Earnings per share', '$' + eps.toFixed(2));
+  row('Price / earnings', (price / eps).toFixed(1) + '×');
+  row('Operating margin', margin + '%');
+}
+control.addEventListener('input', render);
+render();
+</script>
+</html>
