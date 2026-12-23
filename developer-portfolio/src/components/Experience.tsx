@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import SectionHeading from "./SectionHeading";
-import { TrendingUp, Users, BarChart3 } from "lucide-react";
+import { TrendingUp, BarChart3 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 
 const experiences = [
@@ -28,16 +28,7 @@ const experiences = [
       "Developed interactive KPI dashboards for acquisition, engagement, and retention metrics; conducted cohort analysis to surface actionable growth insights for stakeholders.",
     ],
   },
-  {
-    role: "Business Development Intern",
-    org: "Hirji Logipack",
-    period: "Nov 2025 – Dec 2025",
-    icon: <Users size={18} />,
-    bullets: [
-      "Performed advanced Excel-based analysis using PivotTables, VLOOKUP, and INDEX/MATCH to segment market data, evaluate expansion opportunities, and quantify addressable demand.",
-      "Built lead scoring models using quantitative segmentation; created Excel dashboards with charts and summary tables to present cost-benefit findings to senior management.",
-    ],
-  },
+
 ];
 
 export default function Experience() {

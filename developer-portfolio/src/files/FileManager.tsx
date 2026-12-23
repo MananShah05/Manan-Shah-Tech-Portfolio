@@ -40,6 +40,9 @@ import {
   deleteEntry,
   downloadFile,
   listFolder,
+  driveUsage,
+  DRIVE_LIMIT,
+  finishReplacement,
   renameFile,
   startUpload,
   updatePassword,
@@ -48,7 +51,6 @@ import {
 } from "./fileShareClient";
 import { Dialog } from "./Dialog";
 import {
-  MAX_FILE_SIZE,
   formatBytes,
   formatDate,
   iconFor,
@@ -77,6 +79,7 @@ const PROGRESS_FLUSH_MS = 200;
 type SortKey = "newest" | "name" | "size";
 
 interface UploadItem {
+  original?: FileEntry;
   id: number;
   file: File;
   folder: string;
@@ -109,6 +112,8 @@ let uploadIds = 0;
 
 export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerProps) {
   const [folder, setFolder] = useState("");
+  const [used, setUsed] = useState<number | null>(null);
+  const usageRequest = useRef(0);
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -153,6 +158,10 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
 
   const refresh = useCallback(async (target: string = folderRef.current) => {
     setLoading(true);
+    const request = ++usageRequest.current;
+    void driveUsage().catch(() => null).then(bytes => {
+      if (request === usageRequest.current) setUsed(bytes);
+    });
     try {
       const list = await listFolder(target);
       if (folderRef.current !== target) return;
@@ -239,16 +248,17 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       reserved.current.set(item.folder, folderReserved);
       const known =
         item.folder === folderRef.current ? entriesRef.current.map((e) => e.name) : [];
-      const handle = startUpload(item.file, item.folder, [...known, ...folderReserved], (sent) =>
+      const handle = startUpload(item.file, item.folder, [...known, ...folderReserved, ...(item.original ? [item.original.name] : [])], (sent) =>
         reportProgress(item.id, sent)
       );
       folderReserved.add(handle.name);
       handles.current.set(item.id, handle);
 
-      handle.done
+      const completion = item.original ? finishReplacement(item.original, handle.done) : handle.done;
+      completion
         .then(() => {
           patchUpload(item.id, { status: "done", sent: item.file.size });
-          announce(`Uploaded ${item.file.name}.`);
+          announce(`Uploaded ${handle.name}.`);
           if (item.folder === folderRef.current) scheduleRefresh();
           window.setTimeout(() => dropUpload(item.id), 4000);
         })
@@ -258,6 +268,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
             window.setTimeout(() => dropUpload(item.id), 1500);
             return;
           }
+          scheduleRefresh();
           const message = errorMessage(err, "Upload failed. Try again.");
           patchUpload(item.id, { status: "error", message });
           announce(`Couldn't upload ${item.file.name}. ${message}`);
@@ -293,7 +304,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
   }, [busy]);
 
   const enqueue = useCallback(
-    (files: File[]) => {
+    (files: File[], original?: FileEntry) => {
       if (files.length === 0) return;
       const target = folderRef.current;
       const accepted: File[] = [];
@@ -316,11 +327,23 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
 
       if (accepted.length === 0) return;
 
+      const pending = uploads.reduce((sum, item) =>
+        sum + (item.status === "queued" || item.status === "uploading" ? item.file.size + 1 : 0), 0);
+      const required = accepted.reduce((sum, file) => sum + file.size + 1, pending);
+      if (used === null || used + required > DRIVE_LIMIT) {
+        const message = used === null ? "Storage usage unavailable. Please refresh and try again."
+          : "Insufficient space. Replacing a file requires room for both copies during upload.";
+        setUploadValidationError(message);
+        announce(message);
+        return;
+      }
+      if (original && !window.confirm(`Replace ${original.name} with ${accepted[0].name}? The new file gets a unique name. The original will be deleted after upload.`)) return;
       setUploads((list) => [
         ...list,
         ...accepted.map((file) => ({
           id: ++uploadIds,
           file,
+          original,
           folder: target,
           sent: 0,
           status: "queued" as const,
@@ -328,7 +351,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       ]);
       announce(`${accepted.length === 1 ? accepted[0].name : `${accepted.length} files`} added to uploads.`);
     },
-    [announce]
+    [announce, uploads, used]
   );
 
 
@@ -658,7 +681,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       >
         <CloudUpload size={20} aria-hidden="true" style={{ color: "var(--accent)" }} />
         <span>
-          {dragActive ? "Drop to upload here" : "Drag files up to 1 GB here, or"}{" "}
+          {dragActive ? "Drop to upload here" : "Drag files here, or"}{" "}
           {!dragActive && (
             <button
               type="button"
@@ -714,6 +737,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
                   entry={entry}
                   theme={theme}
                   onOpenFolder={openFolder}
+                  onReplace={enqueue}
                   onDownload={handleDownload}
                   onDialog={openDialog}
                 />
@@ -762,7 +786,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
           {fileCount} file{fileCount === 1 ? "" : "s"}
         </p>
         <p className="font-mono">
-          {formatBytes(totalSize)} in this folder · {formatBytes(MAX_FILE_SIZE)} max per file
+          {formatBytes(totalSize)} in this folder · {used === null ? "Checking space…" : formatBytes(Math.max(0, DRIVE_LIMIT - used)) + " free of 1 GB"}
         </p>
       </div>
 
@@ -825,11 +849,13 @@ interface FileRowProps {
   entry: FileEntry;
   theme: FileShareTheme;
   onOpenFolder: (path: string) => void;
+  onReplace: (files: File[], entry: FileEntry) => void;
   onDownload: (entry: FileEntry) => void;
   onDialog: (dialog: DialogState) => void;
 }
 
-const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, onDialog }: FileRowProps) {
+const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, onDialog, onReplace }: FileRowProps) {
+  const replacement = useRef<HTMLInputElement>(null);
   const isFolder = entry.kind === "folder";
   const Icon = isFolder ? Folder : iconFor(entry.name, entry.mimeType);
 
@@ -885,6 +911,15 @@ const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, 
               className={iconButton(theme)}
             >
               <Download size={17} />
+            </button>
+            <input hidden type="file" ref={replacement} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) onReplace([file], entry);
+            }} />
+            <button type="button" title="Replace file" aria-label={`Replace ${entry.name}`}
+              className={iconButton(theme)} onClick={() => replacement.current?.click()}>
+              <RefreshCw size={16} />
             </button>
             <button
               type="button"

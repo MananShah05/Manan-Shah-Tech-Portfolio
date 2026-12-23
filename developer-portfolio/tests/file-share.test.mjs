@@ -120,3 +120,21 @@ test("missing session and malformed signed parts fail closed", async () => {
   assert.equal(api.validDownload(link),false);
   assert.equal(objects.size,0);
 });
+
+test("replace only removes original after upload succeeds", async () => {
+  const original = {kind:"file",path:"old.txt"};
+  objects.set(original.path, block);
+  await assert.rejects(api.finishReplacement(original, Promise.reject(new Error("offline"))));
+  assert.ok(objects.has(original.path));
+  await api.finishReplacement(original, Promise.resolve("new.txt"));
+  assert.equal(objects.has(original.path), false);
+});
+
+test("usage includes hidden parts", async () => {
+  const storage = mock.storage;
+  mock.storage = {from: () => ({list: async folder => ({data: folder
+    ? [{id:"a",metadata:{size:42}}]
+    : [{id:null,name:".ms-parts"},{id:"b",metadata:{size:3}}]})})};
+  try { assert.equal(await api.driveUsage(), 45); }
+  finally { mock.storage = storage; }
+});

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { TrendingUp, Briefcase, Calendar, ChevronRight, BarChart3, Users } from "lucide-react";
+import { TrendingUp, Briefcase, Calendar, ChevronRight, BarChart3 } from "lucide-react";
 import {
   QMSection,
   QMCard,
@@ -14,10 +14,9 @@ import {
 /* ─────────────────────────────────────────────────────────────────────────
  * QMExperience — Industry internships in the Quant register.
  *
- * Reorganized layout for three experiences:
+ * Reorganized layout for two experiences:
  * 1. MARSH (Mercer LLC) (Intern - Investments & Strategy)
  * 2. Stratezic (Data Analytics Intern)
- * 3. Hirji Logipack (Business Development Intern)
  *
  * Interactive Split Timeline Dashboard:
  * - Left Panel (col-span-4): Company selector cards showing company name,
@@ -75,21 +74,7 @@ const EXPERIENCES: ExperienceItem[] = [
     ],
     techStack: ["Python", "Pandas", "ETL Pipelines", "KPI Dashboards", "Cohort Analysis"],
   },
-  {
-    role: "Business Development Intern",
-    org: "Hirji Logipack",
-    period: "Nov 2025 – Dec 2025",
-    shortPeriod: "NOV 2025",
-    icon: <Users size={16} />,
-    tag: "Completed",
-    metricValue: "Excel",
-    metricLabel: "Advanced data modeling using VLOOKUP, INDEX/MATCH, and PivotTables",
-    bullets: [
-      "Performed advanced Excel-based analysis using PivotTables, VLOOKUP, and INDEX/MATCH to segment market data, evaluate expansion opportunities, and quantify addressable demand.",
-      "Built lead scoring models using quantitative segmentation; created Excel dashboards with charts and summary tables to present cost-benefit findings to senior management.",
-    ],
-    techStack: ["Excel Analytics", "Market Segmentation", "Lead Scoring", "Cost-Benefit Analysis"],
-  },
+
 ];
 
 export const QMExperience: React.FC = () => {

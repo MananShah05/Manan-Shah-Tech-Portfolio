@@ -753,3 +753,25 @@ export async function deleteEntry(entry: FileEntry): Promise<void> {
   const paths = entry.kind === "folder" ? await collectObjectPaths(entry.path) : [entry.path];
   await removePaths(paths.flatMap(path => [...(parseMarker(path)?.paths ?? []), path]));
 }
+
+export const DRIVE_LIMIT = 1_000_000_000;
+
+// Include hidden parts and incomplete transfers.
+export async function driveUsage(): Promise<number> {
+  const folders = [""];
+  let bytes = 0;
+  while (folders.length) {
+    const folder = folders.pop()!;
+    for (const item of await listRaw(folder)) {
+      if (item.id === null) folders.push(joinPath(folder, item.name));
+      else bytes += Number(item.metadata?.size ?? 0);
+    }
+  }
+  return bytes;
+}
+
+// Use a fresh path so existing share links cannot expose the new version.
+export async function finishReplacement(original: FileEntry, uploaded: Promise<string>) {
+  const path = await uploaded;
+  if (original.kind === "file" && path !== original.path) await deleteEntry(original);
+}
