@@ -250,6 +250,7 @@ export async function updatePassword(newPassword: string): Promise<void> {
 /* ─── Listing ───────────────────────────────────────────────────────────── */
 
 export interface FileEntry {
+  id: string | null;
   kind: "file" | "folder";
   name: string;
   /** Path inside the bucket: "photos/cat.jpg", or "photos" for a folder. */
@@ -281,11 +282,12 @@ async function listRaw(folder: string): Promise<StorageListItem[]> {
 export async function listFolder(folder: string): Promise<FileEntry[]> {
   const items = await listRaw(folder);
   return items
-    .filter((item) => item.name !== FOLDER_PLACEHOLDER && (folder || item.name !== PART_ROOT))
+    .filter((item) => item.name !== FOLDER_PLACEHOLDER && (folder || (item.name !== PART_ROOT && item.name !== RESERVATIONS)))
     .map((item): FileEntry => {
       const isFolder = item.id === null;
       const parts = isFolder ? null : parseMarker(item.name);
       return {
+        id: item.id,
         kind: isFolder ? "folder" : "file",
         name: parts?.name ?? item.name,
         path: joinPath(folder, item.name),
@@ -519,12 +521,14 @@ function startTusUpload(
 // Stable part paths let a rename move just the marker.
 const PART_ROOT = ".ms-parts";
 const PART_BYTES = 7 * TUS_CHUNK_SIZE;
+// Existing multipart objects created before the decimal cap remain readable.
+const LEGACY_READ_LIMIT = 1024 ** 3;
 
 function parseMarker(path: string) {
   const match = /^(.+)(\.ms-parts-(\d+)-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}))$/.exec(path);
   if (!match) return null;
   const size = Number(match[3]);
-  if (size <= PART_BYTES || size > MAX_FILE_SIZE) return null;
+  if (size <= PART_BYTES || size > LEGACY_READ_LIMIT) return null;
   const paths = Array.from({ length: Math.ceil(size / PART_BYTES) },
     (_, i) => `${PART_ROOT}/${match[4]}/${i}.part`);
   return { name: match[1], suffix: match[2], size, paths };
@@ -552,7 +556,8 @@ function startMultipart(file: File, folder: string, existing: Iterable<string>,
         completed.push(await current.done);
       }
       check();
-      const { error } = await bucket().upload(marker, new Blob(["1"]), { upsert: false });
+      // The filename contains the manifest. No additional payload bytes are needed.
+      const { error } = await bucket().upload(marker, new Blob([]), { contentType: "text/plain", upsert: false });
       if (error) throw describeStorageError(error);
       completed.push(marker);
       check();
@@ -572,7 +577,7 @@ function startMultipart(file: File, folder: string, existing: Iterable<string>,
  * Picks the best upload strategy: standard REST for files up to 6 MiB,
  * resumable TUS for anything larger.
  */
-export function startUpload(
+function startUpload(
   file: File,
   folder: string,
   existingNames: Iterable<string>,
@@ -626,7 +631,7 @@ function isStorageLink(value: string) {
 function readParts(value: string): { size: number; urls: string[] } | null {
   try {
     const { size, urls } = JSON.parse(value);
-    if (!Number.isSafeInteger(size) || size <= PART_BYTES || size > MAX_FILE_SIZE ||
+    if (!Number.isSafeInteger(size) || size <= PART_BYTES || size > LEGACY_READ_LIMIT ||
         !Array.isArray(urls) || urls.length !== Math.ceil(size / PART_BYTES) ||
         !urls.every(url => typeof url === "string" && isStorageLink(url))) return null;
     return { size, urls };
@@ -681,21 +686,6 @@ export async function downloadFile(entry: FileEntry): Promise<void> {
   const url = await createDownloadLink(entry.path, entry.name, parseMarker(entry.path) ? 3600 : 60);
   await triggerFileDownload(url, entry.name);
 }
-
-/**
- * Builds a branded recipient share link that opens on the portfolio and downloads
- * the file with the preserved filename and extension.
- */
-export function buildShareableUrl(signedUrl: string, fileName: string): string {
-  if (typeof window === "undefined") return signedUrl;
-  const base = `${window.location.origin}${window.location.pathname}#/files/share`;
-  const params = new URLSearchParams({
-    name: fileName,
-    url: signedUrl,
-  });
-  return `${base}?${params.toString()}`;
-}
-
 
 export async function renameFile(
   entry: FileEntry,
@@ -754,7 +744,106 @@ export async function deleteEntry(entry: FileEntry): Promise<void> {
   await removePaths(paths.flatMap(path => [...(parseMarker(path)?.paths ?? []), path]));
 }
 
-export const DRIVE_LIMIT = 1_000_000_000;
+export const DRIVE_LIMIT = MAX_FILE_SIZE;
+const RESERVATIONS = ".ms-reservations";
+
+// Publish the requested byte count before checking capacity, so another
+// signed-in device also sees uploads that have not finished yet.
+export function startDriveUpload(file: File, folder: string, existing: string[],
+  progress: (sent: number, total: number) => void): StartedUpload {
+  const name = uniqueName(sanitizeName(file.name), new Set(existing));
+  const cost = file.size;
+  let transfer: StartedUpload | undefined;
+  let canceled = false;
+  const done = (async () => {
+    if (cost > DRIVE_LIMIT) throw new FileShareError("too-large", "Maximum drive capacity is 1 GB.");
+    const key = cost + "-" + crypto.randomUUID();
+    const path = joinPath(RESERVATIONS, key);
+    const { error } = await bucket().upload(path, new Blob([]), { upsert: false, contentType: "text/plain" });
+    if (error) throw describeStorageError(error);
+    try {
+      const pending = await listRaw(RESERVATIONS);
+      if (!pending.some(item => item.name === key)) {
+        throw new FileShareError("network", "Could not verify available space. Try again.");
+      }
+      let reserved = 0;
+      for (const item of pending) {
+        const match = /^(\d+)-[a-f0-9-]{36}$/.exec(item.name);
+        if (!match) continue;
+        if (item.created_at && Date.parse(item.created_at) < Date.now() - 8 * 3600_000 && item.name !== key) {
+          await removePaths([joinPath(RESERVATIONS, item.name)]).catch(() => undefined);
+        } else reserved += Number(match[1]);
+      }
+      if (reserved + await driveUsage() > DRIVE_LIMIT) {
+        throw new FileShareError("too-large", "Not enough space. Check uploads on your other devices.");
+      }
+      if (canceled) throw new FileShareError("canceled", "Upload canceled.");
+      transfer = startUpload(file, folder, existing, progress);
+      return await transfer.done;
+    } finally {
+      await removePaths([path]).catch(() => undefined);
+    }
+  })();
+  return { name, done, cancel() { canceled = true; transfer?.cancel(); } };
+}
+
+export function possibleDuplicate(file: File, others: {name: string; size: number}[]) {
+  const name = sanitizeName(file.name);
+  return others.some(other => sanitizeName(other.name) === name && other.size === file.size);
+}
+
+export const NOTE_LIMIT = 256_000;
+
+export function isNote(entry: FileEntry) {
+  return entry.kind === "file" && /\.txt$/i.test(entry.name) && entry.size <= NOTE_LIMIT;
+}
+
+export async function readNote(entry: FileEntry) {
+  if (!isNote(entry)) throw new FileShareError("too-large", "Choose a text file up to 256 KB.");
+  const { data, error } = await bucket().download(entry.path);
+  if (error) throw describeStorageError(error);
+  return data.text();
+}
+
+// A locator, never a credential. Only the signed-in owner can list storage IDs.
+// The first three digits identify the issue second within a 36^3 second cycle.
+// Include the full timestamp in the fingerprint so codes don't repeat each cycle.
+const CYCLE = 36 ** 3;
+export const CODE_SECONDS = 600;
+
+export async function retrievalCode(entry: FileEntry, second = Math.floor(Date.now() / 1000)) {
+  if (!entry.id || entry.kind !== "file") throw new FileShareError("unknown", "Refresh the file list first.");
+  const bytes = new TextEncoder().encode(entry.id + ":" + second);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const tag = new DataView(digest).getUint32(0) % (36 ** 6);
+  return ((second % CYCLE).toString(36).padStart(3, "0") + tag.toString(36).padStart(6, "0")).toUpperCase();
+}
+
+export async function retrieveFile(input: string) {
+  const code = input.replace(/[\s-]/g, "").toUpperCase();
+  const invalid = new FileShareError("unknown", "Code invalid or expired. Create a new code on your other device.");
+  if (!/^[A-Z0-9]{9}$/.test(code)) throw invalid;
+  const now = Math.floor(Date.now() / 1000);
+  const issued = now - ((now - parseInt(code.slice(0, 3), 36)) % CYCLE);
+  if (now - issued >= CODE_SECONDS) throw invalid;
+  const session = await getSession();
+  if (!session) throw new FileShareError("auth", "Sign in again.");
+  await assertOwner(session);
+  let match: FileEntry | undefined;
+  const folders = [""];
+  while (folders.length) {
+    const entries = await listFolder(folders.pop()!);
+    for (const entry of entries) {
+      if (entry.kind === "folder") folders.push(entry.path);
+      else if (await retrievalCode(entry, issued) === code) {
+        if (match) throw invalid;
+        match = entry;
+      }
+    }
+  }
+  if (!match || Date.now() >= (issued + CODE_SECONDS) * 1000) throw invalid;
+  return match;
+}
 
 // Include hidden parts and incomplete transfers.
 export async function driveUsage(): Promise<number> {

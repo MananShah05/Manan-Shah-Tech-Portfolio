@@ -6,7 +6,6 @@ import { leaveFiles } from "@/lib/filesRoute";
 import {
   FileShareError,
   assertOwner,
-  validDownload,
   getSession,
   isFileShareConfigured,
   onSignedOut,
@@ -14,7 +13,6 @@ import {
 } from "./fileShareClient";
 import { FileManager } from "./FileManager";
 import { LockScreen } from "./LockScreen";
-import { SharedFileDownload } from "./SharedFileDownload";
 import { useFileShareTheme } from "./theme";
 import { Dialog } from "./Dialog";
 import { cn } from "@/utils/cn";
@@ -73,48 +71,23 @@ function writeSessionStart(time: number) {
  * The private file-sharing tab (/#/files). Loaded on demand, so visitors who
  * never open it download none of this code.
  */
-function parseShareParams(): { fileName: string; downloadUrl: string } | null {
-  if (typeof window === "undefined") return null;
-  const { hash } = window.location;
-  if (!hash.startsWith("#/files/share?")) return null;
-  const qIdx = hash.indexOf("?");
-  if (qIdx === -1) return null;
-  const params = new URLSearchParams(hash.slice(qIdx + 1));
-  const url = params.get("url");
-  const name = params.get("name");
-  if (!url || !validDownload(url)) return null;
-  return {
-    downloadUrl: url,
-    fileName: name || "downloaded-file",
-  };
-}
-
 export default function FileShareApp() {
   const theme = useFileShareTheme();
   const { mode, quantTheme, toggleQuantTheme } = usePortfolioMode();
   const { toggle } = useTheme();
   const [phase, setPhase] = useState<Phase>({ name: "checking" });
   const [warningSeconds, setWarningSeconds] = useState<number | null>(null);
-  const [sharedFile, setSharedFile] = useState<{ fileName: string; downloadUrl: string } | null>(() => parseShareParams());
   const busyRef = useRef(false);
-
-  useEffect(() => {
-    const handleHash = () => {
-      setSharedFile(parseShareParams());
-    };
-    window.addEventListener("hashchange", handleHash);
-    return () => window.removeEventListener("hashchange", handleHash);
-  }, []);
 
   // Page chrome while the tab is open.
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = sharedFile ? `${sharedFile.fileName} · Shared File` : "Files · Manan Shah";
+    document.title = "Files · Manan Shah";
     window.scrollTo(0, 0);
     return () => {
       document.title = previousTitle;
     };
-  }, [sharedFile]);
+  }, []);
 
   // Restore an existing session (same browser tab), unless it went idle or exceeded 8 hours.
   useEffect(() => {
@@ -295,38 +268,25 @@ export default function FileShareApp() {
       </header>
 
       <main id="files" className="flex-1">
-        {sharedFile ? (
-          <SharedFileDownload
-            fileName={sharedFile.fileName}
-            downloadUrl={sharedFile.downloadUrl}
-            onGoToFiles={() => {
-              window.location.hash = "#/files";
-              setSharedFile(null);
+        {phase.name === "checking" && (
+          <div role="status" className="flex items-center justify-center gap-3 py-32 text-sm text-(--fg-muted)">
+            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+            Checking access…
+          </div>
+        )}
+        {phase.name === "locked" && (
+          <LockScreen
+            theme={theme}
+            notice={phase.notice}
+            onUnlocked={() => {
+              writeSessionStart(Date.now());
+              writeLastActive(Date.now());
+              setPhase({ name: "unlocked" });
             }}
           />
-        ) : (
-          <>
-            {phase.name === "checking" && (
-              <div role="status" className="flex items-center justify-center gap-3 py-32 text-sm text-(--fg-muted)">
-                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-                Checking access…
-              </div>
-            )}
-            {phase.name === "locked" && (
-              <LockScreen
-                theme={theme}
-                notice={phase.notice}
-                onUnlocked={() => {
-                  writeSessionStart(Date.now());
-                  writeLastActive(Date.now());
-                  setPhase({ name: "unlocked" });
-                }}
-              />
-            )}
-            {phase.name === "unlocked" && (
-              <FileManager theme={theme} onBusyChange={handleBusyChange} onSessionLost={handleSessionLost} />
-            )}
-          </>
+        )}
+        {phase.name === "unlocked" && (
+          <FileManager theme={theme} onBusyChange={handleBusyChange} onSessionLost={handleSessionLost} />
         )}
       </main>
 

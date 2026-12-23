@@ -14,17 +14,15 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudUpload,
-  Copy,
   Download,
   Folder,
   FolderPlus,
   KeyRound,
-  Link2,
+  Hash,
   Loader2,
   Pencil,
   RefreshCw,
   Search,
-  Share2,
   ShieldCheck,
   Trash2,
   TriangleAlert,
@@ -34,8 +32,8 @@ import {
 } from "lucide-react";
 import {
   FileShareError,
-  buildShareableUrl,
-  createDownloadLink,
+  isNote,
+  possibleDuplicate,
   createFolder,
   deleteEntry,
   downloadFile,
@@ -44,11 +42,12 @@ import {
   DRIVE_LIMIT,
   finishReplacement,
   renameFile,
-  startUpload,
+  startDriveUpload,
   updatePassword,
   type FileEntry,
   type StartedUpload,
 } from "./fileShareClient";
+import { DriveDialog, type DriveAction } from "./DriveDialog";
 import { Dialog } from "./Dialog";
 import {
   formatBytes,
@@ -89,7 +88,7 @@ interface UploadItem {
 }
 
 type DialogState =
-  | { type: "share"; entry: FileEntry }
+  | DriveAction
   | { type: "rename"; entry: FileEntry }
   | { type: "delete"; entry: FileEntry }
   | { type: "folder" }
@@ -248,7 +247,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       reserved.current.set(item.folder, folderReserved);
       const known =
         item.folder === folderRef.current ? entriesRef.current.map((e) => e.name) : [];
-      const handle = startUpload(item.file, item.folder, [...known, ...folderReserved, ...(item.original ? [item.original.name] : [])], (sent) =>
+      const handle = startDriveUpload(item.file, item.folder, [...known, ...folderReserved, ...(item.original ? [item.original.name] : [])], (sent) =>
         reportProgress(item.id, sent)
       );
       folderReserved.add(handle.name);
@@ -259,7 +258,8 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         .then(() => {
           patchUpload(item.id, { status: "done", sent: item.file.size });
           announce(`Uploaded ${handle.name}.`);
-          if (item.folder === folderRef.current) scheduleRefresh();
+          setUsed(bytes => bytes === null ? null : bytes + item.file.size);
+          scheduleRefresh();
           window.setTimeout(() => dropUpload(item.id), 4000);
         })
         .catch((err: unknown) => {
@@ -305,15 +305,23 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
 
   const enqueue = useCallback(
     (files: File[], original?: FileEntry) => {
-      if (files.length === 0) return;
+      if (files.length === 0) return false;
       const target = folderRef.current;
       const accepted: File[] = [];
       const rejectedErrors: string[] = [];
+      const active = uploads.filter(item => item.status === "queued" || item.status === "uploading");
+      const queued = active.filter(item => item.folder === target).map(item => item.file);
       for (const file of files) {
         const check = validateUploadFile(file);
         if (!check.valid) {
           rejectedErrors.push(check.error);
         } else {
+          if (!original && possibleDuplicate(file, [...queued, ...accepted])) {
+            rejectedErrors.push("Skipped a repeated selection of " + file.name + ".");
+            continue;
+          }
+          if (!original && possibleDuplicate(file, entriesRef.current.filter(e => e.kind === "file")) &&
+              !window.confirm(file.name + " already exists with the same size. Upload another copy?")) continue;
           accepted.push(file);
         }
       }
@@ -325,19 +333,18 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         setUploadValidationError(null);
       }
 
-      if (accepted.length === 0) return;
+      if (accepted.length === 0) return false;
 
-      const pending = uploads.reduce((sum, item) =>
-        sum + (item.status === "queued" || item.status === "uploading" ? item.file.size + 1 : 0), 0);
-      const required = accepted.reduce((sum, file) => sum + file.size + 1, pending);
+      const pending = active.reduce((sum, item) => sum + item.file.size, 0);
+      const required = accepted.reduce((sum, file) => sum + file.size, pending);
       if (used === null || used + required > DRIVE_LIMIT) {
         const message = used === null ? "Storage usage unavailable. Please refresh and try again."
           : "Insufficient space. Replacing a file requires room for both copies during upload.";
         setUploadValidationError(message);
         announce(message);
-        return;
+        return false;
       }
-      if (original && !window.confirm(`Replace ${original.name} with ${accepted[0].name}? The new file gets a unique name. The original will be deleted after upload.`)) return;
+      if (original && !window.confirm(`Replace ${original.name} with ${accepted[0].name}? The new file gets a unique name. The original will be deleted after upload.`)) return false;
       setUploads((list) => [
         ...list,
         ...accepted.map((file) => ({
@@ -350,10 +357,24 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         })),
       ]);
       announce(`${accepted.length === 1 ? accepted[0].name : `${accepted.length} files`} added to uploads.`);
+      return true;
     },
     [announce, uploads, used]
   );
 
+
+  useEffect(() => {
+    if (dialog) return;
+    const paste = (event: ClipboardEvent) => {
+      if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable]")) return;
+      const files = Array.from(event.clipboardData?.files ?? []);
+      if (!files.length) return;
+      event.preventDefault();
+      enqueue(files);
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [dialog, enqueue]);
 
   const cancelUpload = (id: number) => {
     const handle = handles.current.get(id);
@@ -527,7 +548,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
             <ShieldCheck size={18} className="shrink-0 mt-0.5" style={{ color: "var(--accent)" }} aria-hidden="true" />
             <div>
               <strong className="text-(--fg) block mb-0.5">Privacy & Storage Policy</strong>
-              Only the owner can manage files. Anyone with a share link can download the file until the link expires. Large files use multiple storage objects and count toward your Supabase storage allowance.
+              Only you can access this drive. Use a private code to find a file on another signed-in device. Codes expire after 10 minutes. Your files stay until you delete them.
             </div>
           </div>
           <button
@@ -670,6 +691,17 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button type="button" className={secondaryButton(theme)} onClick={() => openDialog({type: "note"})}>Save text</button>
+        <button type="button" className={secondaryButton(theme)} onClick={() => openDialog({type: "retrieve"})}>Enter code</button>
+      </div>
+      <div className="mb-4 text-xs text-(--fg-muted)">
+        {used === null ? "Checking drive space…" : <>
+          <p>{formatBytes(used)} used of 1 GB · {formatBytes(Math.max(0, DRIVE_LIMIT - used))} free</p>
+          <progress aria-label="Drive storage used" className="w-full h-2 accent-(--accent)" max={DRIVE_LIMIT} value={used} />
+        </>}
+      </div>
+
       {/* Drop zone (also a keyboard-reachable picker) */}
       <div
         className={`mb-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4 py-5 text-center text-sm ${theme.control} border-2 border-dashed transition-colors duration-200`}
@@ -681,7 +713,7 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
       >
         <CloudUpload size={20} aria-hidden="true" style={{ color: "var(--accent)" }} />
         <span>
-          {dragActive ? "Drop to upload here" : "Drag files here, or"}{" "}
+          {dragActive ? "Drop to upload here" : "Drop or paste files here, or"}{" "}
           {!dragActive && (
             <button
               type="button"
@@ -786,12 +818,12 @@ export function FileManager({ theme, onBusyChange, onSessionLost }: FileManagerP
           {fileCount} file{fileCount === 1 ? "" : "s"}
         </p>
         <p className="font-mono">
-          {formatBytes(totalSize)} in this folder · {used === null ? "Checking space…" : formatBytes(Math.max(0, DRIVE_LIMIT - used)) + " free of 1 GB"}
+          {formatBytes(totalSize)} in this folder
         </p>
       </div>
 
-      {dialog?.type === "share" && (
-        <ShareDialog entry={dialog.entry} theme={theme} onClose={closeDialog} announce={announce} />
+      {dialog && (dialog.type === "note" || dialog.type === "code" || dialog.type === "read" || dialog.type === "retrieve") && (
+        <DriveDialog action={dialog} theme={theme} onClose={closeDialog} onSave={enqueue} onDownload={handleDownload} />
       )}
       {dialog?.type === "rename" && (
         <NameDialog
@@ -860,7 +892,7 @@ const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, 
   const Icon = isFolder ? Folder : iconFor(entry.name, entry.mimeType);
 
   return (
-    <li className="flex items-center gap-3 px-3 sm:px-4 py-3">
+    <li className="flex flex-wrap sm:flex-nowrap items-center gap-3 px-3 sm:px-4 py-3">
       <span
         className={`w-10 h-10 shrink-0 ${theme.control} flex items-center justify-center`}
         style={{ backgroundColor: "var(--accent-glow)", color: "var(--accent)" }}
@@ -878,6 +910,9 @@ const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, 
           >
             {entry.name}
           </button>
+        ) : isNote(entry) ? (
+          <button type="button" className="block max-w-full truncate text-sm font-semibold underline cursor-pointer"
+            title="Read or copy text" onClick={() => onDialog({type: "read", entry})}>{entry.name}</button>
         ) : (
           <p className="truncate text-sm font-semibold text-(--fg)" title={entry.name}>
             {entry.name}
@@ -890,7 +925,7 @@ const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, 
         </p>
       </div>
 
-      <div className="flex items-center gap-0.5 shrink-0">
+      <div className="flex items-center justify-end w-full sm:w-auto gap-0.5 shrink-0">
         {isFolder ? (
           <button
             type="button"
@@ -923,19 +958,19 @@ const FileRow = memo(function FileRow({ entry, theme, onOpenFolder, onDownload, 
             </button>
             <button
               type="button"
-              onClick={() => onDialog({ type: "share", entry })}
-              aria-label={`Share ${entry.name}`}
-              title="Share link"
+              onClick={() => onDialog({ type: "code", entry })}
+              aria-label={`Create code for ${entry.name}`}
+              title="Create private code"
               className={iconButton(theme)}
             >
-              <Link2 size={17} />
+              <Hash size={17} />
             </button>
             <button
               type="button"
               onClick={() => onDialog({ type: "rename", entry })}
               aria-label={`Rename ${entry.name}`}
               title="Rename"
-              className={cn(iconButton(theme), "hidden sm:inline-flex")}
+              className={iconButton(theme)}
             >
               <Pencil size={16} />
             </button>
@@ -1042,176 +1077,6 @@ function UploadRow({ item, theme, onCancel, onDismiss }: UploadRowProps) {
 }
 
 /* ─── Dialogs ───────────────────────────────────────────────────────────── */
-
-const EXPIRY_OPTIONS = [
-  { label: "1 hour", seconds: 60 * 60 },
-  { label: "1 day", seconds: 24 * 60 * 60 },
-  { label: "7 days", seconds: 7 * 24 * 60 * 60 },
-  { label: "30 days", seconds: 30 * 24 * 60 * 60 },
-];
-
-interface ShareDialogProps {
-  entry: FileEntry;
-  theme: FileShareTheme;
-  onClose: () => void;
-  announce: (message: string) => void;
-}
-
-function ShareDialog({ entry, theme, onClose, announce }: ShareDialogProps) {
-  const [seconds, setSeconds] = useState(EXPIRY_OPTIONS[2].seconds);
-  const [link, setLink] = useState<{ shareUrl: string; directUrl: string; expiresAt: number } | null>(null);
-  const [showDirect, setShowDirect] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const linkRef = useRef<HTMLInputElement>(null);
-  const canNativeShare = typeof navigator.share === "function";
-
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const directUrl = await createDownloadLink(entry.path, entry.name, seconds);
-      const shareUrl = buildShareableUrl(directUrl, entry.name);
-      setLink({ shareUrl, directUrl, expiresAt: Date.now() + seconds * 1000 });
-      announce("Share link created.");
-      requestAnimationFrame(() => linkRef.current?.select());
-    } catch (err) {
-      setError(errorMessage(err, "Couldn't create the link. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const activeUrl = link ? (showDirect ? link.directUrl : link.shareUrl) : "";
-
-  const copy = async () => {
-    if (!activeUrl) return;
-    try {
-      await navigator.clipboard.writeText(activeUrl);
-    } catch {
-      // Older browsers / insecure contexts.
-      linkRef.current?.select();
-      document.execCommand("copy");
-    }
-    setCopied(true);
-    announce("Link copied.");
-    window.setTimeout(() => setCopied(false), 2000);
-  };
-
-  const share = async () => {
-    if (!activeUrl) return;
-    try {
-      await navigator.share({ title: entry.name, url: activeUrl });
-    } catch {
-      /* share sheet dismissed */
-    }
-  };
-
-  return (
-    <Dialog
-      title={`Share “${entry.name}”`}
-      description="Anyone with the link can download this file until it expires. Deleting the file turns every link off."
-      onClose={onClose}
-      theme={theme}
-    >
-      <fieldset className="mb-5">
-        <legend className={fieldLabel(theme)}>Link expires after</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {EXPIRY_OPTIONS.map((option) => {
-            const selected = option.seconds === seconds;
-            return (
-              <label
-                key={option.seconds}
-                className={`flex items-center justify-center h-11 px-3 ${theme.control} ${theme.border} text-sm font-medium cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--accent)`}
-                style={{
-                  borderColor: selected ? "var(--accent)" : "var(--glass-border)",
-                  backgroundColor: selected ? "var(--accent-glow)" : "transparent",
-                  color: selected ? "var(--fg)" : "var(--fg-muted)",
-                }}
-              >
-                <input
-                  type="radio"
-                  name="fs-expiry"
-                  value={option.seconds}
-                  checked={selected}
-                  onChange={() => {
-                    setSeconds(option.seconds);
-                    setLink(null);
-                  }}
-                  className="sr-only"
-                  data-autofocus={selected ? "" : undefined}
-                />
-                {option.label}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {link ? (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label htmlFor="fs-share-link" className={fieldLabel(theme)}>
-              {showDirect ? "Direct storage link" : "Recipient link (Recommended)"}
-            </label>
-            <button
-              type="button"
-              hidden={link.directUrl.startsWith("{")}
-              onClick={() => setShowDirect(!showDirect)}
-              className="text-xs text-(--accent) hover:underline cursor-pointer"
-            >
-              {showDirect ? "Switch to recipient link" : "Switch to direct link"}
-            </button>
-          </div>
-          <input
-            id="fs-share-link"
-            ref={linkRef}
-            readOnly
-            value={activeUrl}
-            onFocus={(e) => e.currentTarget.select()}
-            className={cn(textInput(theme), "font-mono text-xs")}
-          />
-          <p className="text-xs text-(--fg-subtle)">
-            {showDirect
-              ? "Direct raw file link from storage."
-              : "Preserves original filename & file type across all browsers and devices."}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={copy} className={`${primaryButton(theme)} flex-1`} style={primaryStyle(theme)}>
-              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {copied ? "Copied" : "Copy link"}
-            </button>
-            {canNativeShare && (
-              <button type="button" onClick={share} className={`${secondaryButton(theme)} flex-1`}>
-                <Share2 size={16} aria-hidden="true" />
-                Share…
-              </button>
-            )}
-          </div>
-          <p className="text-xs text-(--fg-subtle)">Expires {formatDate(link.expiresAt)}.</p>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={create}
-          disabled={busy}
-          className={`${primaryButton(theme)} w-full`}
-          style={primaryStyle(theme)}
-        >
-          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-          {busy ? "Creating link…" : "Create link"}
-        </button>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-4 text-sm font-medium" style={{ color: theme.danger }}>
-          {error}
-        </p>
-      )}
-    </Dialog>
-  );
-}
 
 interface NameDialogProps {
   theme: FileShareTheme;
@@ -1324,8 +1189,8 @@ function DeleteDialog({ entry, theme, onClose, onDeleted }: DeleteDialogProps) {
       title={`Delete “${entry.name}”?`}
       description={
         entry.kind === "folder"
-          ? "This deletes the folder and everything inside it, and turns off their share links. It can't be undone."
-          : "This deletes the file and turns off its share links. It can't be undone."
+          ? "This deletes the folder and everything inside it,. It can't be undone."
+          : "This deletes the file. It can't be undone."
       }
       onClose={onClose}
       theme={theme}
