@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Tickets,
   Brain,
   FileText,
   Search,
@@ -46,72 +47,54 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    title: "TreasuryIQ — Bank Liquidity & Stress Testing",
-    domain: "quant",
-    summary: "Explore a synthetic bank balance sheet and see how rate moves, currency shocks and deposit withdrawals affect liquidity.",
-    problem: "Treasury teams need to see how several shocks interact across currencies and maturity dates.",
-    contributions: [
-      "Grouped assets and liabilities by currency and maturity bucket.",
-      "Built live scenario previews and an audit trail for saved runs.",
-      "Added a rule-based parser for plain-language stress scenarios."
-    ],
-    impact: "Visitors can compare stressed positions with the baseline and export the underlying data.",
-    stack: ["React", "FastAPI", "Python", "SQLite"],
-    methods: ["Duration", "FX Translation", "Deposit Runoff", "Maturity Ladder"],
-    icon: <Building size={22} />,
-    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
-    links: [
-      { label: "Live Link", url: "https://treasuryiq-pi.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/TreasuryIQ" },
-    ],
-  },
-  {
-    title: "MARSH — Alternatives Portfolio Analytics",
-    domain: "quant",
-    summary: "Trace private-market portfolio returns and risk back to individual asset classes, then inspect holdings, trends and data quality.",
-    problem: "Portfolio totals can obscure which holdings drive exposure and performance.",
-    contributions: [
-      "Connected portfolio and date filters to allocation and return views.",
-      "Added an asset class explorer, ingestion monitor and data quality checks."
-    ],
-    impact: "The walkthrough connects aggregate performance with the underlying holdings.",
-    stack: ["Next.js", "React"],
-    methods: ["Asset Allocation", "Return Attribution", "Risk Contribution"],
-    icon: <Layers size={22} />,
-    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
-    links: [
-      { label: "Live Link", url: "https://private-markets-finance-projects.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/Private_Markets_Finance_Projects" },
-    ],
-  },
-  {
-    title: "Waterfall — Private Markets Valuation Workbench",
-    domain: "quant",
-    summary: "Model private deals across financing rounds, exit waterfalls, discounted cash flows and leveraged buyouts.",
-    problem: "Financing terms change how much of an exit reaches each investor.",
-    contributions: ["Built linked deal models and a one-page investment committee memo."],
-    impact: "The sample deal shows how a liquidation preference affects founder proceeds at different exit values.",
-    stack: ["Next.js", "TypeScript", "FastAPI", "Drizzle"],
-    methods: ["DCF", "LBO", "Liquidation Preferences", "Dilution"],
-    icon: <Layers size={22} />,
-    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
-    links: [],
-    demo: { note: "Try a sample exit waterfall without a Clerk account.", preview: "waterfall" },
-  },
-  {
-    title: "Toolkit Research — 100 App Integrations",
+    title: "Milo — City Guide & Group Plans",
     domain: "swe",
-    summary: "A research dashboard comparing 100 apps as candidates for AI agent integrations.",
-    problem: "Teams planning integrations need a way to compare API availability and implementation effort.",
-    contributions: ["Organized the findings into a searchable table, build-order matrix and research walkthrough."],
-    impact: "Readers can review individual app findings alongside the proposed integration priorities.",
-    stack: ["HTML", "CSS", "JavaScript"],
-    methods: ["API Research", "Prioritization"],
-    icon: <Search size={22} />,
+    summary: "Plan a night out in an Indian city, explore a concert venue in 3D and coordinate plans with friends.",
+    problem: "Choosing an event, finding seats and agreeing on a plan often happen in separate apps.",
+    contributions: [
+      "Combined movies, live events and dining in a city guide.",
+      "Built 2D maps and 3D venue views so visitors can explore the layout before choosing seats.",
+      "Connected group plans, chat and saved passes to Supabase accounts."
+    ],
+    impact: "Friends can organize an outing and try the booking flow together. Tickets and payments are simulated.",
+    stack: ["TanStack Start", "Three.js", "Supabase", "React", "TypeScript", "Tailwind CSS"],
+    methods: ["Venue Maps", "Group Planning", "Simulated Checkout"],
+    icon: <Tickets size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    demo: { note: "Browse as a guest and open a concert to explore the venue. Sign in to book demo tickets or sync plans across devices." },
+    links: [
+      { label: "Live Link", url: "https://milochalo.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Milo" },
+    ],
+  },
+  {
+    demo: {"note": "Select Explore demo dashboard or use the sample details below. Use fictional information throughout onboarding.", "email": "demo@example.com", "password": "Explore2026!"},
+    title: "Meridian — Financial Intelligence Cockpit",
+    domain: "quant",
+    summary: "Review asset allocation and portfolio risk, then replay the February 2018 volatility spike in an interactive timeline.",
+    problem: "A snapshot of current holdings gives little context for how volatility shocks unfold.",
+    contributions: [
+      "Built an overview of net worth and liquid holdings across asset classes.",
+      "Paired the 2018 volatility timeline with charts that respond as the reader scrolls.",
+      "Added a simulated account connection flow and a risk questionnaire."
+    ],
+    impact: "Visitors can move from a portfolio overview to a step-by-step account of a historical market shock.",
+    stack: [
+      "Next.js",
+      "TypeScript",
+      "React",
+      "Prisma",
+      "SQLite",
+      "TailwindCSS",
+      "Framer Motion",
+      "Recharts"
+    ],
+    methods: ["Volatility Analysis", "Asset Allocation", "Interactive Narrative", "Risk Calibration"],
+    icon: <Layers size={22} />,
     color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
     links: [
-      { label: "Live Link", url: "https://taskcomposio.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/Task_Composio" },
+      { label: "Live Link", url: "https://meridian-in.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Meridian" },
     ],
   },
   {
@@ -152,30 +135,6 @@ export const projects: Project[] = [
     links: [
       { label: "Live Link", url: "https://risk-matrix1.vercel.app/" },
       { label: "GitHub", url: "https://github.com/MananShah05/Risk-Matrix" },
-    ],
-  },
-  {
-    title: "Financial Lens — Scenario & Sensitivity Analysis Platform",
-    domain: "quant",
-    summary:
-      "A quantitative analytics platform for stress testing, rolling correlation analysis, and regression-based financial modeling using live market data.",
-    problem:
-      "Investors often lack accessible tools to evaluate portfolio sensitivity, asset correlation shifts, and market shock scenarios in real time.",
-    contributions: [
-      "Built a full-stack financial analytics platform using Next.js, FastAPI, and pandas.",
-      "Developed stress testing, rolling correlation, and OLS regression engines for quantitative market analysis.",
-      "Integrated live financial market data pipelines using Finnhub APIs.",
-      "Created interactive analytics dashboards with Recharts for scenario visualization and statistical interpretation.",
-    ],
-    impact:
-      "Enabled real-time quantitative scenario analysis and financial risk evaluation through interactive statistical modeling tools.",
-    stack: ["Next.js", "FastAPI", "Python", "pandas", "statsmodels", "Finnhub", "Recharts", "TailwindCSS"],
-    methods: ["OLS Regression", "Stress Test", "Rolling Corr", "β Exposure"],
-    icon: <TrendingUp size={22} />,
-    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
-    links: [
-      { label: "Live Link", url: "https://financial-lens.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/Financial-Lens" },
     ],
   },
   {
@@ -226,6 +185,186 @@ export const projects: Project[] = [
     links: [
       { label: "Live Link", url: "https://fin-searchh.vercel.app/" },
       { label: "GitHub", url: "https://github.com/MananShah05/Fin_Search" },
+    ],
+  },
+  {
+    demo: {"note": "Use this sample account to enter the HR dashboard.", "email": "manan.shah@peopleiq.com", "password": "admin123"},
+    title: "PeopleIQ — Governed AI HR Intelligence",
+    domain: "swe",
+    summary:
+      "An enterprise SaaS HR operating system providing citation-grounded policy answers, temporal search, and advanced talent risk analytics.",
+    problem:
+      "HR knowledge is scattered across fragmented systems, causing high support ticket volume, compliance risks, and delayed talent decisions.",
+    contributions: [
+      "Designed a role-aware RAG search engine (PolicyMind) that returns policy answers backed by verifiable document citations.",
+      "Implemented temporal search capabilities to query past policy states and automatically flag policy version conflicts.",
+      "Developed talent risk modeling (TalentLens) to detect flight risk and talent hoarding patterns based on historical reviews and mobility records.",
+      "Enforced strict enterprise governance using isolated tenant vector indexes and field-level permissions for PII."
+    ],
+    impact:
+      "Reduced repetitive HR policy ticket volume and accelerated compliance investigations with full audit-ready query trails.",
+    stack: [
+      "Next.js",
+      "TypeScript",
+      "FastAPI",
+      "Python",
+      "PostgreSQL",
+      "Weaviate",
+      "LlamaIndex",
+      "TailwindCSS"
+    ],
+    methods: ["Role-Aware RAG", "Temporal Versioning", "Conflict Detection", "Anomaly Detection"],
+    icon: <Users size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [
+      { label: "Live Link", url: "https://people-iq-hr.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/PeopleIQ" },
+    ],
+  },
+  {
+    demo: {"note": "Open Sign in and submit the prefilled demo form."},
+    title: "SupplyRadar — Supplier Risk Intelligence Platform",
+    domain: "quant",
+    summary: "Trace a disruption through a supplier network and see which orders could face delays.",
+    problem: "Two suppliers may depend on the same upstream factory, leaving both exposed to a single disruption.",
+    contributions: [
+      "Mapped shared dependencies across supplier tiers.",
+      "Matched disruption signals to nearby suppliers and estimated lead-time changes.",
+      "Added a search for similar incidents to help compare possible responses."
+    ],
+    impact: "A procurement team can identify shared dependencies and prioritize suppliers for follow-up.",
+    stack: [
+      "Next.js",
+      "TypeScript",
+      "FastAPI",
+      "Python",
+      "PostgreSQL",
+      "PostGIS",
+      "Neo4j",
+      "Pinecone",
+      "TailwindCSS"
+    ],
+    methods: ["Geospatial Proximity", "Graph Traversal", "Composite Risk Scoring", "Historical Case Retrieval"],
+    icon: <Radar size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    links: [
+      { label: "Live Link", url: "https://supply-radars.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/SupplyRadar" },
+    ],
+  },
+  {
+    demo: {"note": "The sign-in form is simulated. Use these sample details.", "email": "demo@example.com", "password": "Explore2026!"},
+    title: "RigForge — 3D PC Builder & Device Finder",
+    domain: "swe",
+    summary: "Assemble a PC in 3D, check component fit and power requirements, or narrow down laptops and phones.",
+    problem: "A graphics card can exceed the case clearance even when it meets the performance and budget requirements.",
+    contributions: [
+      "Linked the parts picker to a 3D build view and a running price total.",
+      "Checked socket and memory compatibility, power supply capacity, GPU length and cooler height.",
+      "Built separate laptop and phone guides for shoppers choosing a complete device."
+    ],
+    impact: "Builders can spot a conflict, swap the affected part and see how the change affects the total cost.",
+    stack: ["Next.js", "Three.js", "TypeScript", "React Three Fiber", "Zustand"],
+    methods: ["Compatibility Rules", "3D Visualization", "Device Filtering"],
+    icon: <Cpu size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    links: [
+      { label: "Live Link", url: "https://rig-forge-xi.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/RigForge" },
+    ],
+  },
+  {
+    title: "TreasuryIQ — Bank Liquidity & Stress Testing",
+    domain: "quant",
+    summary: "Explore a synthetic bank balance sheet and see how rate moves, currency shocks and deposit withdrawals affect liquidity.",
+    problem: "Treasury teams need to see how several shocks interact across currencies and maturity dates.",
+    contributions: [
+      "Grouped assets and liabilities by currency and maturity bucket.",
+      "Built live scenario previews and an audit trail for saved runs.",
+      "Added a rule-based parser for plain-language stress scenarios."
+    ],
+    impact: "Visitors can compare stressed positions with the baseline and export the underlying data.",
+    stack: ["React", "FastAPI", "Python", "SQLite"],
+    methods: ["Duration", "FX Translation", "Deposit Runoff", "Maturity Ladder"],
+    icon: <Building size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [
+      { label: "Live Link", url: "https://treasuryiq-pi.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/TreasuryIQ" },
+    ],
+  },
+  {
+    title: "MARSH — Alternatives Portfolio Analytics",
+    domain: "quant",
+    summary: "Trace private-market portfolio returns and risk back to individual asset classes, then inspect holdings, trends and data quality.",
+    problem: "Portfolio totals can obscure which holdings drive exposure and performance.",
+    contributions: [
+      "Connected portfolio and date filters to allocation and return views.",
+      "Added an asset class explorer, ingestion monitor and data quality checks."
+    ],
+    impact: "The walkthrough connects aggregate performance with the underlying holdings.",
+    stack: ["Next.js", "React"],
+    methods: ["Asset Allocation", "Return Attribution", "Risk Contribution"],
+    icon: <Layers size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [
+      { label: "Live Link", url: "https://private-markets-finance-projects.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Private_Markets_Finance_Projects" },
+      { label: "PIP Finance source", url: "https://github.com/MananShah05/PIP-Finance-" },
+    ],
+  },
+  {
+    title: "Waterfall — Private Markets Valuation Workbench",
+    domain: "quant",
+    summary: "Model private deals across financing rounds, exit waterfalls, discounted cash flows and leveraged buyouts.",
+    problem: "Financing terms change how much of an exit reaches each investor.",
+    contributions: ["Built linked deal models and a one-page investment committee memo."],
+    impact: "The sample deal shows how a liquidation preference affects founder proceeds at different exit values.",
+    stack: ["Next.js", "TypeScript", "FastAPI", "Drizzle"],
+    methods: ["DCF", "LBO", "Liquidation Preferences", "Dilution"],
+    icon: <Layers size={22} />,
+    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
+    links: [],
+    demo: { note: "Try a sample exit waterfall without a Clerk account.", preview: "waterfall" },
+  },
+  {
+    title: "Toolkit Research — 100 App Integrations",
+    domain: "swe",
+    summary: "A research dashboard comparing 100 apps as candidates for AI agent integrations.",
+    problem: "Teams planning integrations need a way to compare API availability and implementation effort.",
+    contributions: ["Organized the findings into a searchable table, build-order matrix and research walkthrough."],
+    impact: "Readers can review individual app findings alongside the proposed integration priorities.",
+    stack: ["HTML", "CSS", "JavaScript"],
+    methods: ["API Research", "Prioritization"],
+    icon: <Search size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    links: [
+      { label: "Live Link", url: "https://taskcomposio.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Task_Composio" },
+    ],
+  },
+  {
+    title: "Financial Lens — Scenario & Sensitivity Analysis Platform",
+    domain: "quant",
+    summary:
+      "A quantitative analytics platform for stress testing, rolling correlation analysis, and regression-based financial modeling using live market data.",
+    problem:
+      "Investors often lack accessible tools to evaluate portfolio sensitivity, asset correlation shifts, and market shock scenarios in real time.",
+    contributions: [
+      "Built a full-stack financial analytics platform using Next.js, FastAPI, and pandas.",
+      "Developed stress testing, rolling correlation, and OLS regression engines for quantitative market analysis.",
+      "Integrated live financial market data pipelines using Finnhub APIs.",
+      "Created interactive analytics dashboards with Recharts for scenario visualization and statistical interpretation.",
+    ],
+    impact:
+      "Enabled real-time quantitative scenario analysis and financial risk evaluation through interactive statistical modeling tools.",
+    stack: ["Next.js", "FastAPI", "Python", "pandas", "statsmodels", "Finnhub", "Recharts", "TailwindCSS"],
+    methods: ["OLS Regression", "Stress Test", "Rolling Corr", "β Exposure"],
+    icon: <TrendingUp size={22} />,
+    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
+    links: [
+      { label: "Live Link", url: "https://financial-lens.vercel.app/" },
+      { label: "GitHub", url: "https://github.com/MananShah05/Financial-Lens" },
     ],
   },
   {
@@ -442,31 +581,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    demo: {"note": "The sign-in form is simulated. Use these sample details.", "email": "demo@example.com", "password": "Explore2026!"},
-    title: "RigForge — PC Build Configurator & Thermal Analysis",
-    domain: "swe",
-    summary:
-      "A next-gen PC building platform with real-time thermal analysis and certified component compatibility, engineered for performance enthusiasts.",
-    problem:
-      "Configuring a high-performance PC is error-prone — compatibility, thermals, and power efficiency are difficult to validate before committing to a parts list.",
-    contributions: [
-      "Built a component configurator that validates cross-part compatibility as the build is assembled.",
-      "Designed a real-time telemetry dashboard surfacing CPU temperature, GPU clock, system load, and power efficiency.",
-      "Implemented community build browsing so users can fork and adapt proven configurations.",
-      "Crafted an immersive, high-contrast UI with live metrics and a guided build flow.",
-    ],
-    impact:
-      "Lets enthusiasts forge compatible, thermally-validated builds with confidence before purchasing hardware.",
-    stack: ["Next.js", "TypeScript", "TailwindCSS", "Framer Motion"],
-    methods: ["Compatibility Engine", "Telemetry UI", "Config Builder"],
-    icon: <Cpu size={22} />,
-    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
-    links: [
-      { label: "Live Link", url: "https://rig-forge-xi.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/RigForge" },
-    ],
-  },
-  {
     title: "Netflix Clone — High-Fidelity Streaming UI",
     domain: "swe",
     summary:
@@ -634,74 +748,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    demo: {"note": "Use this sample account to enter the HR dashboard.", "email": "manan.shah@peopleiq.com", "password": "admin123"},
-    title: "PeopleIQ — Governed AI HR Intelligence",
-    domain: "swe",
-    summary:
-      "An enterprise SaaS HR operating system providing citation-grounded policy answers, temporal search, and advanced talent risk analytics.",
-    problem:
-      "HR knowledge is scattered across fragmented systems, causing high support ticket volume, compliance risks, and delayed talent decisions.",
-    contributions: [
-      "Designed a role-aware RAG search engine (PolicyMind) that returns policy answers backed by verifiable document citations.",
-      "Implemented temporal search capabilities to query past policy states and automatically flag policy version conflicts.",
-      "Developed talent risk modeling (TalentLens) to detect flight risk and talent hoarding patterns based on historical reviews and mobility records.",
-      "Enforced strict enterprise governance using isolated tenant vector indexes and field-level permissions for PII."
-    ],
-    impact:
-      "Reduced repetitive HR policy ticket volume and accelerated compliance investigations with full audit-ready query trails.",
-    stack: [
-      "Next.js",
-      "TypeScript",
-      "FastAPI",
-      "Python",
-      "PostgreSQL",
-      "Weaviate",
-      "LlamaIndex",
-      "TailwindCSS"
-    ],
-    methods: ["Role-Aware RAG", "Temporal Versioning", "Conflict Detection", "Anomaly Detection"],
-    icon: <Users size={22} />,
-    color: "from-[var(--secondary)]/15 to-[var(--secondary-soft)]/5",
-    links: [
-      { label: "Live Link", url: "https://people-iq-hr.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/PeopleIQ" },
-    ],
-  },
-  {
-    demo: {"note": "Select Explore demo dashboard or use the sample details below. Use fictional information throughout onboarding.", "email": "demo@example.com", "password": "Explore2026!"},
-    title: "Meridian — Financial Intelligence Cockpit",
-    domain: "quant",
-    summary:
-      "A premium financial cockpit representing money, markets, and risk through an editorial, scroll-driven interactive interface.",
-    problem:
-      "Standard financial dashboards display raw numbers without interactive storytelling or quantitative context around historical volatility events.",
-    contributions: [
-      "Built a cinematic dashboard summarizing multi-asset net worth and liquid asset allocations using Next.js and Prisma.",
-      "Created 'Story Mode', an interactive scroll-driven visualizer analyzing the mechanics of the historical 2018 VIX Volmageddon event.",
-      "Implemented a multi-step credential connection simulator and rolling portfolio risk onboarding wizard.",
-      "Designed smooth data animations, glassmorphism panel transitions, and dark-mode charts using Framer Motion and Recharts."
-    ],
-    impact:
-      "Combined financial metrics with cinematic narrative structures to deliver an institutional-grade, highly engaging wealth visualization cockpit.",
-    stack: [
-      "Next.js",
-      "TypeScript",
-      "React",
-      "Prisma",
-      "SQLite",
-      "TailwindCSS",
-      "Framer Motion",
-      "Recharts"
-    ],
-    methods: ["Volatility Analysis", "Asset Allocation", "Interactive Narrative", "Risk Calibration"],
-    icon: <Layers size={22} />,
-    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
-    links: [
-      { label: "Live Link", url: "https://meridian-in.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/Meridian" },
-    ],
-  },
-  {
     title: "SIPvsLump — Cinematic Investment Path Visualizer",
     domain: "quant",
     summary:
@@ -732,41 +778,6 @@ export const projects: Project[] = [
     links: [
       { label: "Live Link", url: "https://sip-vs-lump.vercel.app/" },
       { label: "GitHub", url: "https://github.com/MananShah05/SIP-VS-LUMP" },
-    ],
-  },
-  {
-    demo: {"note": "Open Sign in and submit the prefilled demo form."},
-    title: "SupplyRadar — Supplier Risk Intelligence Platform",
-    domain: "quant",
-    summary:
-      "An enterprise supplier risk intelligence SaaS platform combining multi-tier dependency graphs, geospatial monitoring, and RAG-assisted impact modeling.",
-    problem:
-      "Procurement teams lack real-time visibility into Tier-2/3 supplier disruptions, leading to delayed contingency actions and manufacturing halts.",
-    contributions: [
-      "Built a multi-tier dependency mapping engine (SupplierGraph) to detect shared upstream supplier concentrations.",
-      "Designed real-time event correlation (SignalWatch) matching weather, logistics, and geopolitical feeds to supplier coordinates using PostGIS.",
-      "Implemented a quantitative risk scoring engine (RiskIQ) computing composite risk levels and estimated lead-time delays.",
-      "Developed a RAG retrieval flow to pull historical disruption precedents and recommend actions."
-    ],
-    impact:
-      "Provided early-warning alerts for supplier disruptions (e.g., coastal monsoon flooding), protecting enterprise clients from production downtime.",
-    stack: [
-      "Next.js",
-      "TypeScript",
-      "FastAPI",
-      "Python",
-      "PostgreSQL",
-      "PostGIS",
-      "Neo4j",
-      "Pinecone",
-      "TailwindCSS"
-    ],
-    methods: ["Geospatial Proximity", "Graph Traversal", "Composite Risk Scoring", "Historical Case Retrieval"],
-    icon: <Radar size={22} />,
-    color: "from-[var(--accent)]/15 to-[var(--accent-light)]/5",
-    links: [
-      { label: "Live Link", url: "https://supply-radars.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/MananShah05/SupplyRadar" },
     ],
   },
   {

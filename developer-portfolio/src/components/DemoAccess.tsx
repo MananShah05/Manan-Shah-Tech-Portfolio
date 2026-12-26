@@ -34,7 +34,7 @@ export default function DemoAccess({ demo }: Pick<Project, "demo">) {
     <section className="space-y-2 rounded-xl border p-3.5 text-sm"
       style={{ borderColor: "var(--glass-border)", color: "var(--fg)" }}>
       <h4 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-        {demo.preview ? "Interactive preview" : "Test login"}
+        {demo.preview ? "Interactive preview" : demo.email ? "Test login" : "Demo access"}
       </h4>
       <p className="text-xs leading-relaxed">{demo.note}</p>
       {demo.email && <Credential label="Email" value={demo.email} />}

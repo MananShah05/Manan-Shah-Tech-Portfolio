@@ -78,10 +78,10 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
       <div className="max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 relative z-10">
         <SectionHeading
           label="Projects"
-          title="Intelligent systems, shipped to production."
+          title="Full-stack apps, 3D tools and applied AI"
           subtitle={
             subtitle ??
-            "From transformer-based document extraction to published deepfake research — each project represents applied ML solving real-world problems."
+            "Explore a concert venue in Milo, assemble a PC in RigForge or see how PeopleIQ answers HR questions. Open a project for the demo and source code."
           }
         />
 
@@ -156,7 +156,7 @@ export default function Projects({ domain, subtitle }: ProjectsProps) {
                 >
                   {project.demo && (
                     <span className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-                      Test login available
+                      {project.demo.preview ? "Interactive preview" : project.demo.email ? "Test login available" : "Demo access"}
                     </span>
                   )}
                   {project.stack.slice(0, 3).map((tech) => (
