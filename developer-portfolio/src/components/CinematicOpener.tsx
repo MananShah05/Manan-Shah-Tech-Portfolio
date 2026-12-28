@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback } from "react";
 
 /* ─── Config ─── */
 const GREETINGS = ["Build.", "Ship.", "Analyze.", "Model.", "Manan Shah."];
-const HOLD = 200; // ms each greeting holds
-const ARC_DURATION = 380; // ms for the wipe arc
+const HOLD = 420; // Includes the 180 ms entrance fade
+const ARC_DURATION = 650; // ms for the wipe arc
 
 interface CinematicOpenerProps {
   onComplete: () => void;
@@ -72,10 +72,10 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
     const showGreeting = (text: string, isName: boolean, onShown: () => void) => {
       const fadeOut = (callback: () => void) => {
         if (greetEl.textContent) {
-          greetEl.style.transition = "opacity 0.09s ease, transform 0.09s ease";
+          greetEl.style.transition = "opacity 0.16s ease, transform 0.16s ease";
           greetEl.style.opacity = "0";
           greetEl.style.transform = "translateY(-12px)";
-          pushTimer(callback, 90);
+          pushTimer(callback, 160);
         } else {
           callback();
         }
@@ -105,7 +105,7 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
     const cycleGreetings = (idx: number, onDone: () => void) => {
       const isLast = idx === GREETINGS.length - 1;
       showGreeting(GREETINGS[idx], isLast, () => {
-        const hold = isLast ? HOLD + 380 : HOLD;
+        const hold = isLast ? HOLD + 580 : HOLD;
         pushTimer(() => {
           if (isLast) {
             onDone();
@@ -120,12 +120,12 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
       setArc(0);
       cycleGreetings(0, () => {
         animateArc(() => {
-          overlay.style.transition = "opacity 0.12s ease";
+          overlay.style.transition = "opacity 0.2s ease";
           overlay.style.opacity = "0";
           pushTimer(() => {
             overlay.style.display = "none";
             finish();
-          }, 130);
+          }, 210);
         });
       });
     };
@@ -235,7 +235,7 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
               textTransform: "uppercase",
               color: "#000000",
               opacity: 0,
-              transition: "opacity 0.09s ease 0.1s",
+              transition: "opacity 0.16s ease 0.1s",
               userSelect: "none",
             }}
           >
