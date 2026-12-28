@@ -1,6 +1,5 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import Lenis from "lenis";
 import App from "./App";
 import { PerformanceProvider, usePerformance } from "./contexts/PerformanceContext";
 import "./index.css";
@@ -20,23 +19,22 @@ function LenisProvider({ children }: { children: React.ReactNode }) {
     const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     if (isTouchDevice) return;
 
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      touchMultiplier: 2,
-    });
-
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-
-    rafId = requestAnimationFrame(raf);
+    let disposed = false;
+    let destroy: (() => void) | undefined;
+    void import("lenis").then(({ default: Lenis }) => {
+      if (disposed) return;
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        touchMultiplier: 2,
+        autoRaf: true,
+      });
+      destroy = () => lenis.destroy();
+    }).catch(() => { /* Native scrolling remains available. */ });
 
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
+      disposed = true;
+      destroy?.();
     };
   }, [reducedEffects]);
 

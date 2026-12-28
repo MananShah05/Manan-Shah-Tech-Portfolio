@@ -4,7 +4,6 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { resumeData } from "@/creative/lib/resume-data";
-import { supabase } from "@/lib/supabase";
 
 export function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -25,6 +24,7 @@ export function Contact() {
     };
 
     try {
+      const { supabase } = await import("@/lib/supabase");
       const { error } = await supabase
         .from('contact_submissions')
         .insert([

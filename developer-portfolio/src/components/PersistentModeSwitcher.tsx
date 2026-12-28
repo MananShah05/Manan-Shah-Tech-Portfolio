@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { prefetchMode } from "../layouts/modeLoaders";
 import { motion } from "framer-motion";
 import { Terminal, TrendingUp, Sparkles } from "lucide-react";
 import {
@@ -60,6 +61,8 @@ export const PersistentModeSwitcher: React.FC = () => {
         return (
           <button
             key={m}
+            onFocus={() => void prefetchMode(m)}
+            onPointerEnter={() => void prefetchMode(m)}
             onClick={(e) => handleSelect(m, e.currentTarget)}
             disabled={isTransitioning}
             aria-label={`${meta.label} mode`}

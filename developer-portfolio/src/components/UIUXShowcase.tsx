@@ -13,6 +13,7 @@ const showcases = [
     preview: (
       <div className="relative w-full h-[140px] rounded-lg overflow-hidden group" style={{ border: "1px solid var(--glass-border)" }}>
         <iframe
+          loading="lazy"
           src="https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fdesign%2FsVScETWlt17ZiyXkcV0JNm%2FAdidas-Site%3Fnode-id%3D0-1%26t%3D3BIsHeEmBMKyrE7u-1"
           className="absolute top-0 left-0 w-full h-full border-0 pointer-events-none"
           title="Adidas Design Site Preview"
@@ -41,6 +42,7 @@ const showcases = [
     preview: (
       <div className="relative w-full h-[140px] rounded-lg overflow-hidden group" style={{ border: "1px solid var(--glass-border)" }}>
         <iframe
+          loading="lazy"
           src="https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fdesign%2FVX39Uk8foyrhLyFuHEQQkj%2FProject-2%3Fnode-id%3D0-1%26t%3DxRcMVSF1BXza6k1z-1"
           className="absolute top-0 left-0 w-full h-full border-0 pointer-events-none"
           title="ROG Headphones Design Preview"
@@ -69,6 +71,7 @@ const showcases = [
     preview: (
       <div className="relative w-full h-[140px] rounded-lg overflow-hidden group" style={{ border: "1px solid var(--glass-border)" }}>
         <iframe
+          loading="lazy"
           src="https://www.figma.com/embed?embed_host=share&url=https%3A%2F%2Fwww.figma.com%2Fproto%2FIAFSq7OmpPqO8ncaJvPzd1%2FWebsite-Landing-Page%3Fnode-id%3D3-2%26t%3DdhGmmRBcAKpTR39q-1"
           className="absolute top-0 left-0 w-full h-full border-0 pointer-events-none"
           title="Website Landing Page Preview"
@@ -97,6 +100,7 @@ const showcases = [
     preview: (
       <div className="relative w-full h-[140px] rounded-lg overflow-hidden group" style={{ border: "1px solid var(--glass-border)" }}>
         <iframe
+          loading="lazy"
           src="https://transcend-frames.vercel.app/"
           className="absolute top-0 left-0 w-[400%] h-[400%] border-0 pointer-events-none"
           style={{ transform: "scale(0.25)", transformOrigin: "top left" }}

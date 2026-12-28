@@ -1,4 +1,4 @@
-/** Shared by the animated (three.js) and static (2D canvas) hero network. */
+/** Shared by the animated and static hero network. */
 
 export interface NetworkParticle {
   x: number;

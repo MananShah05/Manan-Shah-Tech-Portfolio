@@ -8,7 +8,7 @@ import ScrollProgress from "./components/ScrollProgress";
 import AmbientBackground from "./components/AmbientBackground";
 
 // Portfolio Merge & Cinematic Transition Imports
-import { PortfolioProvider, usePortfolioMode, MODE_ORDER } from "./hooks/usePortfolioMode";
+import { PortfolioProvider, usePortfolioMode } from "./hooks/usePortfolioMode";
 import { PortfolioShell } from "./components/PortfolioShell";
 import { ModeTransition } from "./components/ModeTransition";
 import { ModeGateway } from "./components/ModeGateway";
@@ -24,16 +24,13 @@ const CreativeLayout = lazy(modeLoaders.creative);
 // Private file-sharing tab (/#/files): only downloaded when opened.
 const FileShareApp = lazy(() => import("./files/FileShareApp"));
 
-/** Delay before idle-prefetching the other lenses on capable devices. */
-const PREFETCH_OTHER_LENSES_MS = 4000;
-
 function AppContent() {
   const { mode, hasEntered } = usePortfolioMode();
-  const { lowPower } = usePerformance();
+  const { reducedEffects } = usePerformance();
   const phone = usePhoneLayout();
   const filesOpen = useFilesRoute();
   // A direct visit to /#/files goes straight to the tool, without the intro.
-  const [showOpener, setShowOpener] = useState(() => !phone && !isFilesRoute());
+  const [showOpener, setShowOpener] = useState(() => !phone && !hasEntered && !reducedEffects && !isFilesRoute());
 
   // Coming back from the file tab: return to where the visitor was.
   const filesWasOpen = useRef(filesOpen);
@@ -45,30 +42,10 @@ function AppContent() {
     filesWasOpen.current = filesOpen;
   }, [filesOpen]);
 
-  // Load the lens the visitor will most likely see while the opener plays.
+  // Only warm the selected view. The chooser preloads alternatives on intent.
   useEffect(() => {
-    if (!filesOpen && (!phone || hasEntered)) void prefetchMode(mode);
-  }, [mode, filesOpen, phone, hasEntered]);
-
-  // Capable devices fetch the other lenses once idle so switching stays
-  // instant. Low-power devices skip this to save memory and data; a switch
-  // there loads the lens behind the transition cover instead.
-  useEffect(() => {
-    if (phone || showOpener || !hasEntered || lowPower || filesOpen) return;
-    let idleId: number | undefined;
-    const prefetchAll = () => MODE_ORDER.forEach((m) => void prefetchMode(m));
-    const timer = window.setTimeout(() => {
-      if (typeof window.requestIdleCallback === "function") {
-        idleId = window.requestIdleCallback(prefetchAll, { timeout: 5000 });
-      } else {
-        prefetchAll();
-      }
-    }, PREFETCH_OTHER_LENSES_MS);
-    return () => {
-      window.clearTimeout(timer);
-      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
-    };
-  }, [showOpener, hasEntered, lowPower, filesOpen, phone]);
+    if (!filesOpen && hasEntered) void prefetchMode(mode);
+  }, [mode, filesOpen, hasEntered]);
 
   return (
     <div

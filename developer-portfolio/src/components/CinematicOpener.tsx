@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback } from "react";
 
 /* ─── Config ─── */
 const GREETINGS = ["Build.", "Ship.", "Analyze.", "Model.", "Manan Shah."];
-const HOLD = 375; // ms each greeting holds
-const ARC_DURATION = 1100; // ms for the wipe arc (speed up from 2000ms)
+const HOLD = 200; // ms each greeting holds
+const ARC_DURATION = 380; // ms for the wipe arc
 
 interface CinematicOpenerProps {
   onComplete: () => void;
@@ -72,10 +72,10 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
     const showGreeting = (text: string, isName: boolean, onShown: () => void) => {
       const fadeOut = (callback: () => void) => {
         if (greetEl.textContent) {
-          greetEl.style.transition = "opacity 0.4s ease, transform 0.4s ease";
+          greetEl.style.transition = "opacity 0.09s ease, transform 0.09s ease";
           greetEl.style.opacity = "0";
           greetEl.style.transform = "translateY(-12px)";
-          pushTimer(callback, 400);
+          pushTimer(callback, 90);
         } else {
           callback();
         }
@@ -90,12 +90,12 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
         // Force reflow
         void greetEl.offsetHeight;
 
-        greetEl.style.transition = "opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)";
+        greetEl.style.transition = "opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1)";
         greetEl.style.opacity = "1";
         greetEl.style.transform = "translateY(0)";
 
         if (isName) {
-          subEl.style.transition = "opacity 0.8s ease 0.3s";
+          subEl.style.transition = "opacity 0.3s ease 0.08s";
           subEl.style.opacity = "1";
         }
         onShown();
@@ -105,7 +105,7 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
     const cycleGreetings = (idx: number, onDone: () => void) => {
       const isLast = idx === GREETINGS.length - 1;
       showGreeting(GREETINGS[idx], isLast, () => {
-        const hold = isLast ? HOLD + 1000 : HOLD;
+        const hold = isLast ? HOLD + 380 : HOLD;
         pushTimer(() => {
           if (isLast) {
             onDone();
@@ -120,12 +120,12 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
       setArc(0);
       cycleGreetings(0, () => {
         animateArc(() => {
-          overlay.style.transition = "opacity 0.25s ease";
+          overlay.style.transition = "opacity 0.12s ease";
           overlay.style.opacity = "0";
           pushTimer(() => {
             overlay.style.display = "none";
             finish();
-          }, 300);
+          }, 130);
         });
       });
     };
@@ -235,7 +235,7 @@ export default function CinematicOpener({ onComplete }: CinematicOpenerProps) {
               textTransform: "uppercase",
               color: "#000000",
               opacity: 0,
-              transition: "opacity 0.4s ease 0.1s",
+              transition: "opacity 0.09s ease 0.1s",
               userSelect: "none",
             }}
           >

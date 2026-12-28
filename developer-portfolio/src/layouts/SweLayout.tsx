@@ -2,7 +2,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import Navbar from "../components/Navbar";
 import SectionDivider from "../components/SectionDivider";
 import Dock from "../components/Dock";
-import Particles from "../components/Particles";
+import { lazy, Suspense } from "react";
+import { useIsMobile } from "../hooks/useIsMobile";
 import Hero from "../components/Hero";
 import About from "../components/About";
 import Experience from "../components/Experience";
@@ -24,6 +25,8 @@ import {
   Award,
   Mail,
 } from "lucide-react";
+
+const Particles = lazy(() => import("../components/Particles"));
 
 const dockItems = [
   {
@@ -65,6 +68,7 @@ const dockItems = [
 
 /** Software-engineering lens (moved out of App.tsx so it loads as its own chunk). */
 export default function SweLayout() {
+  const isMobile = useIsMobile();
   const { isDark } = useTheme();
 
   const particleColors = isDark
@@ -84,20 +88,24 @@ export default function SweLayout() {
         <div className="relative">
           <div className="absolute inset-0 pointer-events-auto" style={{ zIndex: 0 }}>
             <div className="sticky top-0 w-full h-screen overflow-hidden">
-              <Particles
-                key={isDark ? "dark" : "light"}
-                particleCount={120}
-                particleSpread={12}
-                speed={0.15}
-                particleColors={particleColors}
-                moveParticlesOnHover={true}
-                particleHoverFactor={0.6}
-                alphaParticles={true}
-                particleBaseSize={80}
-                sizeRandomness={0.8}
-                cameraDistance={25}
-                disableRotation={false}
-              />
+              {!isMobile && (
+                <Suspense fallback={null}>
+                  <Particles
+                    key={isDark ? "dark" : "light"}
+                    particleCount={120}
+                    particleSpread={12}
+                    speed={0.15}
+                    particleColors={particleColors}
+                    moveParticlesOnHover={true}
+                    particleHoverFactor={0.6}
+                    alphaParticles={true}
+                    particleBaseSize={80}
+                    sizeRandomness={0.8}
+                    cameraDistance={25}
+                    disableRotation={false}
+                  />
+                </Suspense>
+              )}
             </div>
           </div>
           <div className="relative" style={{ zIndex: 1 }}>

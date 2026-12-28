@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Send, User, Mail, MessageSquare, Tag, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -27,6 +26,7 @@ export default function ContactForm() {
     setSubmitError(null);
     try {
       // Insert form details into the 'contacts' table in Supabase
+      const { supabase } = await import("@/lib/supabase");
       const { error } = await supabase
         .from('contact_submissions')
         .insert([
